@@ -1,0 +1,1549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090d0c">
+<title>Home Control Demo 1.16</title>
+<style>
+:root{
+  --bg:#090d0c; --card:rgba(255,255,255,.045); --card2:rgba(255,255,255,.075); --line:rgba(255,255,255,.09);
+  --txt:#e8f1ee; --mut:#8b9b97; --dim:#5d6c68; --acc:#4fd9b4; --acc2:#2aa88a; --warm:#ffb86b; --soft:#ffe2a8; --day:#cfe8ff; --bad:#ff6b6b; --amber:#f2c14e; --ok:#4fd9a0; --sand:#f2c14e;
+  --r:18px; --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+html,body{background:var(--bg);color:var(--txt);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+body{min-height:100dvh;overflow-x:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.bg{position:fixed;inset:0;z-index:0;pointer-events:none;background:
+  radial-gradient(60vw 50vh at 85% -10%,rgba(79,217,180,.13),transparent 60%),
+  radial-gradient(50vw 50vh at -5% 105%,rgba(255,184,107,.08),transparent 60%),var(--bg)}
+.app{position:relative;z-index:1;display:grid;grid-template-columns:232px 1fr;min-height:100dvh}
+
+/* nav */
+.nav{position:sticky;top:0;height:100dvh;padding:18px 14px;display:flex;flex-direction:column;gap:6px;border-right:1px solid var(--line);background:rgba(9,13,12,.6);backdrop-filter:blur(18px)}
+.brand{display:flex;gap:11px;align-items:center;padding:4px 8px 18px}
+.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--acc),var(--acc2));display:grid;place-items:center;color:#042;flex:none}
+.brand b{display:block;font-size:15px;letter-spacing:.2px}
+.brand small{color:var(--mut);font-size:11px}
+.nav a{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:12px;color:var(--mut);text-decoration:none;font-size:14px;transition:.2s}
+.nav a:hover{background:var(--card);color:var(--txt)}
+.nav a.on{background:rgba(79,217,180,.12);color:var(--acc)}
+.nav .sp{flex:1}
+.ver{font-family:var(--mono);font-size:11px;color:var(--dim);padding:8px 12px}
+.ver b{color:var(--acc);font-weight:600}
+
+/* main */
+main{padding:22px 26px 40px;min-width:0}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+.top h1{font-size:22px;font-weight:600;letter-spacing:.2px}
+.top .sub{color:var(--mut);font-size:12.5px;margin-top:2px;font-family:var(--mono)}
+.top .sp{flex:1}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:6px 11px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-size:12px;color:var(--mut);white-space:nowrap}
+.pill .d{width:7px;height:7px;border-radius:50%;background:var(--acc);box-shadow:0 0 8px var(--acc)}
+.pill.demo{color:var(--amber);border-color:rgba(242,193,78,.3)}
+.pill.demo .d{background:var(--amber);box-shadow:0 0 8px var(--amber)}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:12px;background:var(--card2);border:1px solid var(--line);font-size:13px;transition:.2s}
+.btn:hover{background:rgba(255,255,255,.12)}
+.btn.pri{background:var(--acc);color:#04231b;border-color:transparent;font-weight:600}
+.btn.pri:hover{background:#6ee8c6}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;backdrop-filter:blur(10px);min-width:0}
+.card h3{font-size:12px;font-weight:600;letter-spacing:.9px;text-transform:uppercase;color:var(--mut);margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.card h3 em{font-style:normal;color:var(--dim);font-family:var(--mono);letter-spacing:0;text-transform:none;font-weight:400}
+.grid{display:grid;gap:14px}
+.g12{grid-template-columns:repeat(12,1fr)}
+.s8{grid-column:span 8}.s4{grid-column:span 4}.s6{grid-column:span 6}.s12{grid-column:span 12}.s5{grid-column:span 5}.s7{grid-column:span 7}
+.cards{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+.sec{margin:22px 0 12px;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--mut);display:flex;align-items:center;gap:10px}
+.sec::after{content:"";flex:1;height:1px;background:var(--line)}
+
+/* stat strip (HUD-style) */
+.strip{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.stat{border:1px solid var(--line);border-radius:12px;padding:10px 13px;background:rgba(0,0,0,.25);position:relative;overflow:hidden}
+.stat::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--acc);opacity:.7}
+.stat small{display:block;font-family:var(--mono);font-size:10px;letter-spacing:1.2px;color:var(--mut);text-transform:uppercase}
+.stat b{font-family:var(--mono);font-size:24px;font-weight:600;color:var(--amber);letter-spacing:-.5px}
+.stat:nth-child(odd) b{color:var(--acc)}
+.stat b span{font-size:12px;color:var(--mut);margin-left:3px;font-weight:400}
+
+/* greeting */
+.hello h2{font-size:30px;font-weight:600;letter-spacing:-.3px}
+.hello p{color:var(--mut);margin:6px 0 14px;font-size:14px;line-height:1.5;max-width:60ch}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.chip{display:inline-flex;gap:7px;align-items:center;padding:6px 11px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid var(--line);font-size:12.5px;color:var(--mut)}
+.chip.ok{color:var(--acc);background:rgba(79,217,180,.08);border-color:rgba(79,217,180,.25)}
+.scenes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.scene{text-align:left;padding:12px 13px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--line);transition:.2s;display:flex;gap:11px;align-items:center}
+.scene:hover{background:rgba(255,255,255,.08);transform:translateY(-1px)}
+.scene.on{border-color:rgba(79,217,180,.5);background:rgba(79,217,180,.1)}
+.scene .ic{width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.07);display:grid;place-items:center;color:var(--acc);flex:none}
+.scene b{display:block;font-size:13.5px;font-weight:600}
+.scene small{color:var(--mut);font-size:11.5px;line-height:1.3;display:block;margin-top:1px}
+
+/* ring */
+.ringwrap{display:flex;align-items:center;gap:18px}
+.ring{position:relative;width:128px;height:128px;flex:none}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .c{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.ring .c b{font-family:var(--mono);font-size:28px;font-weight:600}
+.ring .c small{font-size:10.5px;color:var(--mut);letter-spacing:.8px;text-transform:uppercase}
+.legend{font-size:12.5px;color:var(--mut);display:grid;gap:8px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:8px}
+.big{font-family:var(--mono);font-size:34px;font-weight:600;letter-spacing:-1px}
+.big small{font-size:14px;color:var(--mut);font-weight:400;margin-left:4px;letter-spacing:0}
+canvas.spark{width:100%;height:76px;display:block;margin-top:8px}
+
+/* device cards */
+.dev{position:relative;padding:15px;border-radius:var(--r);background:var(--card);border:1px solid var(--line);transition:border-color .25s,box-shadow .25s,background .25s}
+.dev.on{background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.035));border-color:color-mix(in srgb,var(--g,var(--acc)) 45%,transparent);box-shadow:0 0 28px -10px var(--g,var(--acc))}
+.dev .hd{display:flex;align-items:center;gap:11px}
+.dev .ico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.06);color:var(--dim);transition:.25s}
+.dev.on .ico{color:var(--g,var(--acc));background:color-mix(in srgb,var(--g,var(--acc)) 16%,transparent);box-shadow:0 0 18px -4px var(--g,var(--acc))}
+.dev .nm{flex:1;min-width:0}
+.dev .nm b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dev .nm small{color:var(--mut);font-size:11.5px;font-family:var(--mono)}
+.sw{width:46px;height:27px;border-radius:99px;background:rgba(255,255,255,.12);position:relative;transition:.25s;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:#fff;transition:.25s;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.sw[aria-checked=true]{background:var(--acc2)}
+.sw[aria-checked=true]::after{transform:translateX(19px)}
+.rng{margin:14px 0 4px;display:flex;align-items:center;gap:12px}
+.rng span{font-family:var(--mono);font-size:12px;color:var(--mut);width:38px;text-align:right}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;height:8px;border-radius:99px;background:linear-gradient(90deg,var(--g,var(--acc)) var(--v,50%),rgba(255,255,255,.1) var(--v,50%));outline:none;touch-action:pan-y}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.5);border:0}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:0}
+input[type=range]:disabled{opacity:.35}
+.presets{display:flex;gap:7px;margin-top:10px}
+.presets button{flex:1;padding:7px 0;border-radius:10px;font-size:12px;background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--mut);transition:.2s}
+.presets button.on{color:var(--txt);border-color:var(--g);background:color-mix(in srgb,var(--g) 14%,transparent)}
+.plugrow{display:flex;align-items:flex-end;justify-content:space-between;margin-top:14px}
+.plugrow .w{font-family:var(--mono);font-size:26px;font-weight:600}
+.plugrow .w small{font-size:12px;color:var(--mut);font-weight:400;margin-left:3px}
+.plugrow .meter{width:90px;height:6px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden;margin-bottom:8px}
+.plugrow .meter i{display:block;height:100%;background:var(--amber);border-radius:9px;transition:width .6s}
+
+/* rooms */
+.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:14px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{padding:9px 15px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:13.5px;color:var(--mut);white-space:nowrap;display:flex;gap:8px;align-items:center}
+a.tab{text-decoration:none}
+.tab em{font-style:normal;font-family:var(--mono);font-size:11px;background:rgba(255,255,255,.08);border-radius:7px;padding:1px 6px}
+.tab.on{background:rgba(79,217,180,.14);border-color:rgba(79,217,180,.4);color:var(--acc)}
+.hero{position:relative;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);padding:22px;margin-bottom:14px;min-height:130px;display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.hero::before{content:"";position:absolute;inset:0;background:var(--hero);opacity:.95}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 30%,rgba(9,13,12,.85))}
+.hero>*{position:relative;z-index:1}
+.hero h2{font-size:28px;font-weight:600}
+.hero p{color:#c6d4d0;font-size:13px;margin-top:3px;font-family:var(--mono)}
+.hero .act{display:flex;gap:8px}
+
+/* cameras */
+.camgrid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.camtile{position:relative;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);background:#000;cursor:pointer;aspect-ratio:16/9;display:block;width:100%;padding:0;transition:.2s}
+.camtile:hover{border-color:rgba(79,217,180,.5);transform:translateY(-1px)}
+canvas.cam{width:100%;height:100%;display:block;image-rendering:auto}
+.camtile img.cam{width:100%;height:100%;object-fit:cover;display:block}.camtile .nosig{display:grid;place-items:center;height:100%;color:var(--bad);font-family:var(--mono);font-size:13px;text-align:center;padding:14px;background:#050808}
+.camtile .lb{position:absolute;left:10px;bottom:9px;font-size:12.5px;font-weight:600;text-shadow:0 1px 6px #000}
+.camtile .lb small{display:block;font-weight:400;color:#b9c8c4;font-family:var(--mono);font-size:10.5px}
+.camtile .st{position:absolute;right:9px;top:9px}
+.modal{position:fixed;inset:0;z-index:50;background:rgba(3,6,5,.88);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;padding:18px}
+.modal.open{display:flex}
+.modal .box{width:min(1100px,100%)}
+.modal .bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:10px}
+.modal .box .camtile{cursor:default;transform:none!important}
+
+/* data view */
+.term{font-family:var(--mono);font-size:11.5px;line-height:1.7;color:#9fb5af;background:rgba(0,0,0,.35);border-radius:12px;padding:12px;overflow:hidden;height:var(--h,170px);display:flex;flex-direction:column;justify-content:flex-end}
+.term div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.term .t{color:var(--dim)}.term .k{color:var(--acc)}.term .w{color:var(--amber)}.term .x{color:var(--bad)}
+.heat{display:grid;grid-template-columns:30px repeat(24,1fr);gap:3px;font-family:var(--mono);font-size:9.5px;color:var(--dim);align-items:center}
+.heat i{aspect-ratio:1;border-radius:3px;background:var(--acc);min-width:0}
+.heat i.now{outline:1.5px solid var(--amber)}
+.heat .hl{grid-column:2/-1;display:flex;justify-content:space-between;margin-bottom:2px}
+.bars{display:grid;gap:9px}
+.bar1{display:grid;grid-template-columns:110px 1fr 54px;gap:10px;align-items:center;font-size:12px;color:var(--mut)}
+.bar1 .tr{height:7px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden}
+.bar1 .tr i{display:block;height:100%;background:linear-gradient(90deg,var(--acc2),var(--acc));border-radius:9px;transition:width .6s}
+.bar1 span{font-family:var(--mono);text-align:right;color:var(--txt)}
+.bar1 b{font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.radar{position:relative;width:100%;max-width:320px;aspect-ratio:1;margin:0 auto}
+.radar svg{width:100%;height:100%}
+.sweep{transform-origin:150px 150px;animation:sw 5s linear infinite}
+@keyframes sw{to{transform:rotate(360deg)}}
+.wheel{width:100%;max-width:330px;margin:0 auto;display:block}
+.wheel .seg{fill:rgba(255,255,255,.06);stroke:rgba(9,13,12,.9);stroke-width:2;cursor:pointer;transition:.2s}
+.wheel .seg:hover{fill:rgba(79,217,180,.25)}
+.wheel .seg.on{fill:rgba(79,217,180,.5)}
+.wheel text{fill:var(--txt);font-size:10px;text-anchor:middle;pointer-events:none;font-family:var(--sans)}
+.wheel .cn{fill:rgba(0,0,0,.5);stroke:var(--line)}
+.wheel .ctr{font-family:var(--mono);font-size:9px;fill:var(--mut)}
+
+/* entrance */
+.view>*{animation:up .5s both}
+.view>*:nth-child(2){animation-delay:.05s}.view>*:nth-child(3){animation-delay:.1s}.view>*:nth-child(4){animation-delay:.15s}.view>*:nth-child(5){animation-delay:.2s}.view>*:nth-child(n+6){animation-delay:.25s}
+.view.still>*{animation:none}
+@keyframes up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%) translateY(20px);background:rgba(20,30,28,.95);border:1px solid var(--line);padding:10px 16px;border-radius:12px;font-size:13px;opacity:0;pointer-events:none;transition:.3s;z-index:60}
+.toast.show{opacity:1;transform:translateX(-50%)}
+.note{font-size:11.5px;color:var(--dim);font-family:var(--mono);margin-top:10px;line-height:1.5}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+/* tablet */
+@media(max-width:1099px){
+  .app{grid-template-columns:76px 1fr}
+  .nav{padding:16px 10px;align-items:center}
+  .nav a span,.brand div,.ver{display:none}
+  .brand{padding:4px 0 14px}
+  .nav a{padding:12px}
+  .s8,.s4,.s5,.s7{grid-column:span 12}
+  .s6{grid-column:span 12}
+  .strip{grid-template-columns:repeat(5,1fr);gap:8px}
+  .stat{padding:9px 10px}.stat b{font-size:19px}
+}
+/* phone */
+@media(max-width:699px){
+  .app{grid-template-columns:1fr}
+  .nav{position:fixed;top:auto;bottom:0;left:0;right:0;height:auto;flex-direction:row;justify-content:space-around;padding:8px 6px calc(8px + env(safe-area-inset-bottom));border-right:0;border-top:1px solid var(--line);background:rgba(9,13,12,.92);z-index:40}
+  .brand,.nav .sp{display:none}
+  .nav a{flex-direction:column;gap:3px;padding:6px 8px;font-size:10px;border-radius:10px;min-width:0}
+  .nav a span{display:block}
+  main{padding:calc(14px + env(safe-area-inset-top)) 14px 96px}
+  .top h1{font-size:19px}
+  .strip{grid-template-columns:repeat(2,1fr)}
+  .strip .stat:last-child{grid-column:span 2}
+  .scenes{grid-template-columns:1fr 1fr}
+  .hello h2{font-size:24px}
+  .cards,.camgrid{grid-template-columns:1fr}
+  .bar1{grid-template-columns:90px 1fr 48px}
+  .hero{min-height:110px;padding:16px}
+  .hero h2{font-size:23px}
+  .heat{gap:2px;font-size:8px}
+  .ringwrap{gap:12px}
+}
+.mapc{display:block;width:100%;height:640px;background:#070b0a;border:1px solid rgba(79,217,180,.18);border-radius:4px}.mpan{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:10px;font-family:var(--mono);font-size:11.5px}.glbig .twgrid .big{font-size:34px!important;line-height:1}.glbig .big small{font-size:14px}.glbig .tw .tank{width:40px;height:66px}.glbig .tw .state{font-size:13px;margin-top:4px}.glbig .tw .next{margin-top:6px;gap:4px;font-size:12.5px}.glbig .glkv{font-size:12.5px;gap:4px 14px;margin-top:8px}.glbig .glhr{margin-top:8px;font-size:11px}.glbig .glhr div{padding:4px 2px}.glbig .glhr svg{width:18px;height:18px;margin:2px auto}.glbig .twgrid h3{margin-bottom:8px}.tthin{display:grid;grid-template-columns:minmax(270px,330px) 1fr;gap:6px 26px;align-items:center}.tthin .tw canvas#tchart{height:120px}.tthin .tw .chartwrap{margin:0}.actrow{display:flex;gap:34px;align-items:center;flex-wrap:wrap}.wxs4 .glhr{grid-template-columns:repeat(4,1fr)}.wxs4 .glkv{grid-template-columns:1fr}@media(max-width:899px){.tthin{grid-template-columns:1fr}.tthin .tw canvas#tchart{height:110px}}.twgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 32px}.twgrid>div:first-child{border-right:1px solid var(--line);padding-right:32px;margin-right:-1px}@media(max-width:899px){.twgrid{grid-template-columns:1fr;gap:20px}.twgrid>div:first-child{border-right:0;padding-right:0;border-bottom:1px solid var(--line);padding-bottom:18px}}.glbig .big{font-size:64px;line-height:1}.glbig .big small{font-size:22px}.glhr{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-top:14px;text-align:center;font-size:12px}.glhr div{background:rgba(255,255,255,.04);border-radius:10px;padding:8px 2px}.glhr svg{width:26px;height:26px;display:block;margin:4px auto}.glkv{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px;font-size:14.5px;margin-top:12px}
+@media(max-width:759px){.mpan{grid-template-columns:1fr}.glhr{grid-template-columns:repeat(4,1fr)}.glbig .big{font-size:56px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ===== tides / weather / server / network (scoped under .tw) ===== */
+.tw html{background:var(--bg);color:var(--txt);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+.tw input{font:inherit;color:inherit}
+.tw svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.tw .sp{flex:1}
+.tw .pill{display:inline-flex;align-items:center;gap:7px;padding:6px 11px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-size:12px;color:var(--mut);white-space:nowrap}
+.tw .pill .d{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.tw .pill.warn{color:var(--sand);border-color:rgba(242,193,78,.3)}
+.tw .pill.warn .d{background:var(--sand);box-shadow:0 0 8px var(--sand)}
+.tw .pill.bad{color:var(--bad)}
+.tw .pill.bad .d{background:var(--bad);box-shadow:0 0 8px var(--bad)}
+.tw .btn{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:12px;background:var(--card2);border:1px solid var(--line);font-size:13px;transition:.2s}
+.tw .btn:hover{background:rgba(255,255,255,.13)}
+.tw .btn.pri{background:var(--acc);color:#03222a;border-color:transparent;font-weight:600}
+.tw .ttabs{display:flex;gap:6px;padding:5px;border-radius:14px;background:rgba(0,0,0,.3);border:1px solid var(--line);margin-bottom:16px;width:max-content;max-width:100%}
+.tw .ttab{padding:9px 20px;border-radius:10px;font-size:14px;color:var(--mut);display:flex;gap:8px;align-items:center;text-decoration:none}
+.tw .ttab.on{background:rgba(79,217,180,.16);color:var(--acc)}
+.tw .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;backdrop-filter:blur(10px);min-width:0}
+.tw .card h3{font-size:12px;font-weight:600;letter-spacing:.9px;text-transform:uppercase;color:var(--mut);margin-bottom:12px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.tw .card h3 em{font-style:normal;font-family:var(--mono);letter-spacing:0;text-transform:none;font-weight:400;color:var(--dim)}
+.tw .tgrid{display:grid;gap:14px;grid-template-columns:repeat(12,1fr)}
+.tw .s12{grid-column:span 12}
+.tw .s8{grid-column:span 8}
+.tw .s7{grid-column:span 7}
+.tw .s6{grid-column:span 6}
+.tw .s5{grid-column:span 5}
+.tw .s4{grid-column:span 4}
+.tw .s3{grid-column:span 3}
+.tw .big{font-family:var(--mono);font-weight:600;letter-spacing:-1.5px}
+.tw .mut{color:var(--mut)}
+.tw .chips{display:flex;gap:8px;flex-wrap:wrap}
+.tw .chip{display:inline-flex;gap:7px;align-items:center;padding:6px 11px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid var(--line);font-size:12.5px;color:var(--mut)}
+.tw .chip b{color:var(--txt);font-weight:600}
+.tw .banner{padding:10px 14px;border-radius:12px;background:rgba(242,193,78,.1);border:1px solid rgba(242,193,78,.3);color:var(--sand);font-size:13px;margin-bottom:14px}
+.tw .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.tw .kv div{padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.22);border:1px solid var(--line)}
+.tw .kv small{display:block;font-family:var(--mono);font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--mut)}
+.tw .kv b{font-family:var(--mono);font-size:19px;font-weight:600}
+.tw .kv b span{font-size:12px;color:var(--mut);font-weight:400;margin-left:3px}
+.tw .thero{display:flex;gap:18px;align-items:center;justify-content:space-between}
+.tw .thero .big{font-size:64px;line-height:1}
+.tw .thero .big small{font-size:22px;color:var(--mut);letter-spacing:0;margin-left:6px}
+.tw .state{display:inline-flex;align-items:center;gap:6px;margin-top:10px;font-size:15px;font-weight:600}
+.tw .state.up{color:var(--acc)}
+.tw .state.down{color:var(--sand)}
+.tw .next{margin-top:14px;display:grid;gap:8px;font-size:14px}
+.tw .next div{display:flex;gap:10px;align-items:baseline}
+.tw .next b{font-family:var(--mono)}
+.tw .next .tag{font-family:var(--mono);font-size:10px;letter-spacing:1px;padding:2px 7px;border-radius:6px;background:rgba(255,255,255,.08);color:var(--mut)}
+.tw .tank{width:96px;height:164px;flex:none}
+.tw .tank .wv{animation:wv 4s linear infinite}
+@keyframes wv{to{transform:translateX(-100px)}}
+.tw .chartwrap{position:relative}
+.tw canvas#tchart{width:100%;height:280px;display:block;touch-action:pan-y;cursor:crosshair}
+.tw .list{display:grid;gap:6px}
+.tw .ev{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;padding:9px 11px;border-radius:12px;background:rgba(0,0,0,.2);border:1px solid var(--line);font-size:14px}
+.tw .ev .t{font-family:var(--mono);font-size:10.5px;letter-spacing:1px;text-align:center;padding:3px 0;border-radius:6px}
+.tw .ev .t.H{background:rgba(79,217,180,.16);color:var(--acc)}
+.tw .ev .t.L{background:rgba(242,193,78,.14);color:var(--sand)}
+.tw .ev span{font-family:var(--mono);color:var(--mut);font-size:12.5px}
+.tw .ev b{font-family:var(--mono)}
+.tw .moon{display:flex;gap:14px;align-items:center}
+.tw .moon svg{width:54px;height:54px;flex:none}
+.tw .wnow{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.tw .wnow .ico{width:92px;height:92px;flex:none}
+.tw .wnow .big{font-size:68px;line-height:1}
+.tw .wnow .big small{font-size:24px;color:var(--mut);letter-spacing:0}
+.tw .hours{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x proximity;scrollbar-width:thin}
+.tw .hr{flex:none;width:64px;text-align:center;padding:10px 4px;border-radius:14px;background:rgba(0,0,0,.2);border:1px solid var(--line);scroll-snap-align:start;font-family:var(--mono);font-size:12px}
+.tw .hr svg{width:30px;height:30px;margin:4px 0}
+.tw .hr b{display:block;font-size:15px}
+.tw .hr .p{color:var(--acc);font-size:11px;min-height:14px}
+.tw .days{display:grid;gap:4px}
+.tw .day{display:grid;grid-template-columns:54px 30px 1fr 44px 150px 40px 40px;gap:10px;align-items:center;padding:8px 4px;border-bottom:1px solid var(--line);font-size:13.5px}
+.tw .day:last-child{border:0}
+.tw .day svg{width:26px;height:26px}
+.tw .day .rain{font-family:var(--mono);font-size:12px;color:var(--acc)}
+.tw .day .lo,.tw .day .hi{font-family:var(--mono);text-align:right}
+.tw .day .lo{color:var(--mut)}
+.tw .trng{height:6px;border-radius:9px;background:rgba(255,255,255,.1);position:relative}
+.tw .trng i{position:absolute;top:0;bottom:0;border-radius:9px;background:linear-gradient(90deg,#4fd9b4,#f2c14e)}
+.tw .compass{width:74px;height:74px;flex:none}
+.tw .gauge{position:relative;width:150px;height:150px;flex:none}
+.tw .gauge svg{width:100%;height:100%;transform:rotate(-90deg)}
+.tw .gauge .c{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.tw .gauge .c b{font-family:var(--mono);font-size:32px;font-weight:600}
+.tw .gauge .c small{font-size:10.5px;letter-spacing:1px;color:var(--mut);text-transform:uppercase}
+.tw .cpu{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.tw canvas.spark{width:100%;height:80px;display:block;margin-top:10px}
+.tw .cores{display:grid;gap:7px;margin-top:12px}
+.tw .core{display:grid;grid-template-columns:44px 1fr 44px;gap:10px;align-items:center;font-family:var(--mono);font-size:11.5px;color:var(--mut)}
+.tw .tr{height:7px;border-radius:9px;background:rgba(255,255,255,.09);overflow:hidden}
+.tw .tr i{display:block;height:100%;border-radius:9px;background:var(--acc);transition:width .6s,background .3s}
+.tw .disk{padding:14px;border-radius:14px;background:rgba(0,0,0,.2);border:1px solid var(--line)}
+.tw .disk+.disk{margin-top:10px}
+.tw .disk .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px}
+.tw .disk .top b{font-size:15px}
+.tw .disk .top span{font-family:var(--mono);font-size:12px;color:var(--mut)}
+.tw .disk .tr{height:12px}
+.tw .disk .nums{display:flex;justify-content:space-between;margin-top:9px;font-family:var(--mono);font-size:12.5px;color:var(--mut)}
+.tw .disk .nums b{color:var(--txt);font-weight:600}
+.tw .form{display:grid;gap:10px}
+.tw input[type=text],.tw input[type=search],.tw input[type=url],.tw input[type=password]{width:100%;padding:11px 13px;border-radius:12px;background:rgba(0,0,0,.3);border:1px solid var(--line);outline:none;color:var(--txt)}
+.tw input:focus{border-color:var(--acc)}
+.tw .note{font-size:12px;color:var(--dim);font-family:var(--mono);line-height:1.55;margin-top:8px}
+.twm{position:fixed;inset:0;z-index:50;background:rgba(2,6,8,.85);backdrop-filter:blur(8px);display:none;padding:18px;overflow:auto}
+.twm.open{display:block}
+.twm .box{max-width:560px;margin:6vh auto;background:#0d1a1f;border:1px solid var(--line);border-radius:18px;padding:18px}
+.tw .res{display:grid;gap:6px;margin-top:12px;max-height:50vh;overflow:auto}
+.tw .res button{text-align:left;padding:11px 13px;border-radius:12px;background:var(--card);border:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;font-size:14px}
+.tw .res button:hover{border-color:var(--acc)}
+.tw .res span{color:var(--mut);font-family:var(--mono);font-size:12px}
+.tw .bars4{display:flex;gap:3px;align-items:flex-end;height:26px}
+.tw .bars4 i{width:7px;border-radius:2px;background:rgba(255,255,255,.14)}
+.tw .bars4 i.on{background:var(--ok)}
+.tw .rate{display:flex;gap:26px;flex-wrap:wrap;margin-bottom:6px}
+.tw .rate .big{font-size:38px}
+.tw .rate small{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:1px;color:var(--mut);text-transform:uppercase;margin-bottom:2px}
+.tw .rate .big span{font-size:14px;color:var(--mut);letter-spacing:0;margin-left:4px}
+.tw .ndev{display:grid;grid-template-columns:12px 1fr auto;gap:12px;align-items:center;padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.2);border:1px solid var(--line)}
+.tw .ndev+.ndev{margin-top:6px}
+.tw .ndev .dot{width:9px;height:9px;border-radius:50%;background:var(--dim)}
+.tw .ndev .dot.a{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.tw .ndev .dot.i{background:var(--sand)}
+.tw .ndev .dot.s{background:var(--acc)}
+.tw .ndev .dn{font-size:14px;font-weight:600;cursor:text;display:inline-block;min-width:60px}
+.tw .ndev .dn:hover{text-decoration:underline dotted}
+.tw .ndev .meta{font-family:var(--mono);font-size:11.5px;color:var(--mut);margin-top:2px;word-break:break-all}
+.tw .ndev .st{font-family:var(--mono);font-size:11px;color:var(--mut);text-align:right}
+.tw .tag2{display:inline-block;font-family:var(--mono);font-size:9.5px;letter-spacing:.8px;padding:1px 6px;border-radius:5px;background:rgba(255,255,255,.08);color:var(--mut);margin-left:6px;vertical-align:1px}
+.tw .tag2.r{background:rgba(79,217,180,.16);color:var(--acc)}
+.tw .ndev input{padding:5px 8px;border-radius:8px;font-size:14px;width:min(240px,100%)}
+.tw :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media(max-width:899px){.tw .s8,.tw .s7,.tw .s6,.tw .s5,.tw .s4,.tw .s3{grid-column:span 12}
+.tw .thero .big{font-size:54px}}
+@media(max-width:699px){.tw .ttabs{width:100%}
+.tw .ttab{flex:1;justify-content:center;padding:10px 6px}
+.tw canvas#tchart{height:240px}
+.tw .day{grid-template-columns:44px 26px 1fr 34px 70px 34px 34px;gap:6px;font-size:12.5px}
+.tw .day .wd{display:none}
+.tw .wnow .big{font-size:56px}
+.tw .tank{width:78px;height:134px}}
+.tw .twhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.tw .ttabs{margin-bottom:0}
+.tw .ttab.on{background:rgba(79,217,180,.16);color:var(--acc)}
+.tw .thero .big{font-size:64px}
+@media(max-width:699px){.tw .ttabs{width:100%}.tw .twhead{gap:8px}}
+.twm{z-index:70}
+
+</style>
+</head>
+<body>
+<div class="bg"></div>
+<div class="app">
+  <nav class="nav" id="nav" aria-label="Main"></nav>
+  <main>
+    <header class="top">
+      <div><h1 id="title">Overview</h1><div class="sub" id="sub"></div></div>
+      <div class="sp"></div>
+      <span id="homebits" style="display:contents"><span class="pill demo" title="Using simulated devices"><span class="d"></span>DEMO MODE</span>
+      <button class="btn" data-act="alloff">All lights off</button></span>
+    </header>
+    <div id="view" class="view"></div>
+  </main>
+</div>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Camera"></div>
+<div class="toast" id="toast"></div>
+<div class="twm tw" id="twmodal" role="dialog" aria-modal="true" aria-label="Choose station">
+  <div class="box">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b style="font-size:17px">Choose a tide station</b><button class="btn" id="twclose">Close</button></div>
+    <div class="form" style="margin-top:12px"><input type="search" id="twq" placeholder="Search name or state, e.g. Charleston, Monterey, FL…" autocomplete="off"><button class="btn pri" id="twnear">Use my location</button></div>
+    <div class="res" id="twres"></div>
+    <p class="note" id="twnote"></p>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+
+/* =====================================================================
+   TIDE & WEATHER v2
+   Tides:   NOAA CO-OPS (api.tidesandcurrents.noaa.gov)  — free, no key
+   Weather: Open-Meteo (api.open-meteo.com + marine-api) — free, no key
+   Server:  your own box running server-stats.py (see Server tab)
+   If a service can't be reached the page falls back to clearly-labelled
+   demo data instead of breaking.
+   ===================================================================== */
+const VERSION="1.16";
+const DEFAULT_STATION={id:"8665530",name:"Charleston, Cooper River Entrance",state:"SC",lat:32.7817,lng:-79.9250};
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const MIN=60000,HR=3600000,DAY=86400000;
+const pad=n=>String(n).padStart(2,"0");
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ----- persisted settings ----- */
+const KEY="tidewx";   // same key across versions so your saved station and server carry over
+const DEFAULT_SERVER="";   // set your server address in Settings
+let cfg={station:DEFAULT_STATION,server:DEFAULT_SERVER,token:"",names:{}};
+try{const s=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem("tidewx-v1")||"null"); if(s) cfg={...cfg,...s}; if(s&&!s.server&&!s.serverCleared) cfg.server=DEFAULT_SERVER;}catch(e){}
+const saveCfg=()=>{try{localStorage.setItem(KEY,JSON.stringify(cfg));}catch(e){}};
+
+/* ----- time helpers: all "station local" times are held as fake-UTC milliseconds ----- */
+const S={off:-new Date().getTimezoneOffset()*60};          // station UTC offset (s); refined from weather data
+const sNow=()=>Date.now()+S.off*1000;
+function parseT(s){s=s.replace(" ","T"); if(s.length===10)s+="T00:00"; return Date.parse(s+":00Z");}
+function fmtT(ms){const d=new Date(ms);let h=d.getUTCHours();const ap=h>=12?"PM":"AM";h=h%12||12;return h+":"+pad(d.getUTCMinutes())+" "+ap;}
+function fmtH(ms){const d=new Date(ms);let h=d.getUTCHours();const ap=h>=12?"p":"a";h=h%12||12;return h+ap;}
+const WD=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+const wd=ms=>WD[new Date(ms).getUTCDay()];
+const ymd=ms=>new Date(ms).toISOString().slice(0,10).replace(/-/g,"");
+function dur(ms){const m=Math.max(0,Math.round(ms/MIN));return m>=60?Math.floor(m/60)+"h "+pad(m%60)+"m":m+"m";}
+async function getJSON(url,ms=12000){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(url,{signal:c.signal,cache:"no-store"});if(!r.ok)throw new Error("HTTP "+r.status);const j=await r.json();if(j&&j.error)throw new Error(j.error.message||j.error);return j;}finally{clearTimeout(t);}}
+
+/* ----- data stores ----- */
+let T=null,W=null,M=null,tideDemo=false,wxDemo=false,view="tides";
+
+/* ===== tides ===== */
+function curveFromHilo(h){
+  const out=[];
+  for(let i=0;i<h.length-1;i++){const a=h[i],b=h[i+1];
+    for(let t=a.t;t<b.t;t+=6*MIN){const f=(t-a.t)/(b.t-a.t);out.push({t,v:a.v+(b.v-a.v)*(1-Math.cos(Math.PI*f))/2});}}
+  if(h.length)out.push({t:h[h.length-1].t,v:h[h.length-1].v});
+  return out;
+}
+function demoHilo(){
+  const now=sNow(),out=[];let t=Math.floor((now-DAY)/HR)*HR+17*MIN,hi=true;
+  for(let i=0;i<14;i++){out.push({t,v:hi?5.6+0.5*Math.sin(i):0.4+0.3*Math.cos(i),type:hi?"H":"L"});t+=6.21*HR;hi=!hi;}
+  return out;
+}
+async function loadTides(){
+  const st=cfg.station,now=sNow();
+  const base=`https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?application=tide-weather-dash&station=${st.id}&time_zone=lst_ldt&units=english&format=json&datum=MLLW`;
+  const b=ymd(now-DAY),e=ymd(now+3*DAY);
+  const [cv,hl,ob,wt]=await Promise.allSettled([
+    getJSON(`${base}&product=predictions&begin_date=${b}&end_date=${e}`),
+    getJSON(`${base}&product=predictions&interval=hilo&begin_date=${b}&end_date=${e}`),
+    getJSON(`${base}&product=water_level&begin_date=${b}&end_date=${ymd(now)}`),
+    getJSON(`${base}&product=water_temperature&date=latest`)]);
+  if(hl.status!=="fulfilled"||!hl.value.predictions){
+    tideDemo=true; const h=demoHilo(); T={hilo:h,curve:curveFromHilo(h),obs:[],wtemp:null}; return;
+  }
+  tideDemo=false;
+  const hilo=hl.value.predictions.map(p=>({t:parseT(p.t),v:+p.v,type:p.type}));
+  const curve=(cv.status==="fulfilled"&&cv.value.predictions)?cv.value.predictions.map(p=>({t:parseT(p.t),v:+p.v})):curveFromHilo(hilo);
+  const obs=(ob.status==="fulfilled"&&ob.value.data)?ob.value.data.filter(d=>d.v!=="").map(d=>({t:parseT(d.t),v:+d.v})):[];
+  const wtemp=(wt.status==="fulfilled"&&wt.value.data&&wt.value.data[0]&&wt.value.data[0].v!=="")?+wt.value.data[0].v:null;
+  T={hilo,curve,obs,wtemp};
+}
+function heightAt(t){
+  const c=T.curve; if(!c.length) return null;
+  if(t<=c[0].t) return c[0].v; if(t>=c[c.length-1].t) return c[c.length-1].v;
+  let lo=0,hi=c.length-1; while(hi-lo>1){const m=(lo+hi)>>1; if(c[m].t<=t)lo=m; else hi=m;}
+  const f=(t-c[lo].t)/(c[hi].t-c[lo].t); return c[lo].v+(c[hi].v-c[lo].v)*f;
+}
+
+/* ===== weather ===== */
+const WCODE={0:"Clear",1:"Mostly clear",2:"Partly cloudy",3:"Overcast",45:"Fog",48:"Rime fog",51:"Light drizzle",53:"Drizzle",55:"Heavy drizzle",56:"Freezing drizzle",57:"Freezing drizzle",61:"Light rain",63:"Rain",65:"Heavy rain",66:"Freezing rain",67:"Freezing rain",71:"Light snow",73:"Snow",75:"Heavy snow",77:"Snow grains",80:"Light showers",81:"Showers",82:"Heavy showers",85:"Snow showers",86:"Snow showers",95:"Thunderstorm",96:"Thunderstorm, hail",99:"Thunderstorm, hail"};
+function wicon(code,day=1){
+  const sun=`<circle cx="24" cy="24" r="8" fill="#f2c14e"/><g stroke="#f2c14e" stroke-width="3" stroke-linecap="round">${[0,45,90,135,180,225,270,315].map(a=>`<line x1="24" y1="8" x2="24" y2="12" transform="rotate(${a} 24 24)"/>`).join("")}</g>`;
+  const moon=`<path d="M32 30a13 13 0 1 1-12-20 10 10 0 0 0 12 20z" fill="#cfe3ea"/>`;
+  const cloud=(f="#aebfc6",y=0)=>`<path d="M14 ${34+y}h22a7 7 0 0 0 .5-14 10 10 0 0 0-19-2A8 8 0 0 0 14 ${34+y}z" fill="${f}"/>`;
+  const drops=n=>[...Array(n)].map((_,i)=>`<line x1="${16+i*8}" y1="38" x2="${13+i*8}" y2="45" stroke="#4fd9b4" stroke-width="3" stroke-linecap="round"/>`).join("");
+  let g;
+  if(code===0||code===1) g=day?sun:moon;
+  else if(code===2) g=(day?`<g transform="translate(-6 -6) scale(.8)">${sun}</g>`:`<g transform="translate(-4 -6) scale(.8)">${moon}</g>`)+cloud();
+  else if(code===3) g=cloud("#8fa3ab",-2);
+  else if(code===45||code===48) g=cloud("#8fa3ab",-4)+`<g stroke="#aebfc6" stroke-width="3" stroke-linecap="round"><line x1="12" y1="38" x2="36" y2="38"/><line x1="16" y1="44" x2="40" y2="44"/></g>`;
+  else if(code>=51&&code<=67||code>=80&&code<=82) g=cloud("#8fa3ab",-4)+drops(3);
+  else if(code>=71&&code<=77||code===85||code===86) g=cloud("#aebfc6",-4)+[18,26,34].map(x=>`<circle cx="${x}" cy="41" r="2.4" fill="#fff"/>`).join("");
+  else g=cloud("#6f838b",-4)+`<path d="M25 33l-5 8h5l-2 6 8-10h-5l3-4z" fill="#f2c14e"/>`;
+  return `<svg viewBox="0 0 48 48" aria-hidden="true">${g}</svg>`;
+}
+const DIRS=["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"];
+const dirName=d=>DIRS[Math.round(((d%360)+360)%360/22.5)%16];
+function demoWeather(){
+  const now=sNow(),h=[],t0=Math.floor(now/HR)*HR,tm=[];
+  for(let i=0;i<48;i++){const t=t0+i*HR;tm.push(new Date(t).toISOString().slice(0,16));}
+  const hr={time:tm,temperature_2m:[],precipitation_probability:[],weather_code:[],wind_speed_10m:[],is_day:[]};
+  tm.forEach((s,i)=>{const hh=new Date(t0+i*HR).getUTCHours();hr.temperature_2m.push(Math.round(58+8*Math.sin((hh-9)/24*2*Math.PI)));hr.precipitation_probability.push(i%7===3?30:5);hr.weather_code.push(i%9<5?1:2);hr.wind_speed_10m.push(8+i%5);hr.is_day.push(hh>=6&&hh<18?1:0);});
+  const dd=[],d0=Math.floor(now/DAY)*DAY,dl={time:[],weather_code:[],temperature_2m_max:[],temperature_2m_min:[],sunrise:[],sunset:[],precipitation_probability_max:[],wind_speed_10m_max:[],uv_index_max:[]};
+  for(let i=0;i<7;i++){const d=d0+i*DAY,s=new Date(d).toISOString().slice(0,10);dl.time.push(s);dl.weather_code.push([1,2,3,61,2,0,1][i]);dl.temperature_2m_max.push(66+i%3*2);dl.temperature_2m_min.push(47+i%4*2);dl.sunrise.push(s+"T06:58");dl.sunset.push(s+"T17:20");dl.precipitation_probability_max.push([5,10,20,60,15,0,5][i]);dl.wind_speed_10m_max.push(12+i);dl.uv_index_max.push(4);}
+  return {utc_offset_seconds:S.off,current:{time:new Date(Math.floor(now/(15*MIN))*15*MIN).toISOString().slice(0,16),temperature_2m:61,apparent_temperature:58,relative_humidity_2m:62,precipitation:0,weather_code:1,pressure_msl:1018,wind_speed_10m:9,wind_direction_10m:315,wind_gusts_10m:15,is_day:1,cloud_cover:20},hourly:hr,daily:dl};
+}
+async function loadWeather(){
+  const {lat,lng}=cfg.station;
+  const f=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day,cloud_cover&hourly=temperature_2m,precipitation_probability,weather_code,wind_speed_10m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max,wind_speed_10m_max,uv_index_max&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=auto&forecast_days=7`;
+  const m=`https://marine-api.open-meteo.com/v1/marine?latitude=${lat}&longitude=${lng}&current=wave_height,wave_period,wave_direction,sea_surface_temperature&length_unit=imperial&temperature_unit=fahrenheit&timezone=auto`;
+  const [a,b]=await Promise.allSettled([getJSON(f),getJSON(m)]);
+  if(a.status==="fulfilled"&&a.value.current){W=a.value;wxDemo=false;S.off=W.utc_offset_seconds??S.off;}
+  else{W=demoWeather();wxDemo=true;}
+  M=(b.status==="fulfilled"&&b.value.current&&b.value.current.wave_height!=null)?b.value.current:null;
+}
+
+/* ===== measured wind (NOAA station sensor, in knots) ===== */
+let WIND=null;
+const KT=0.868976;                       // mph -> knots
+async function loadWind(){
+  const st=cfg.station,now=sNow();
+  try{
+    const j=await getJSON(`https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?application=tide-weather-dash&station=${st.id}&time_zone=lst_ldt&units=english&format=json&product=wind&begin_date=${ymd(now-DAY)}&end_date=${ymd(now)}`);
+    const d=(j.data||[]).filter(x=>x.s!==""&&x.s!=null).map(x=>({t:parseT(x.t),s:+x.s,g:(x.g===""||x.g==null)?null:+x.g,dir:+x.d,dr:x.dr}));
+    WIND=d.length?{series:d,last:d[d.length-1],name:(j.metadata&&j.metadata.name)||st.name}:null;
+  }catch(e){WIND=null;}
+}
+const windNow=()=>WIND&&sNow()-WIND.last.t<90*MIN?WIND.last:null;   // ignore a sensor that stopped reporting
+
+/* ===== moon ===== */
+function moonPhase(ms){const jd=ms/DAY+2440587.5;return(((jd-2451550.1)/29.530588853)%1+1)%1;}
+function moonName(p){return p<.03||p>.97?"New moon":p<.22?"Waxing crescent":p<.28?"First quarter":p<.47?"Waxing gibbous":p<.53?"Full moon":p<.72?"Waning gibbous":p<.78?"Last quarter":"Waning crescent";}
+function moonSVG(p){
+  const r=24,c=Math.cos(2*Math.PI*p),rx=Math.abs(c)*r;
+  const lit=`M0 ${-r}A${r} ${r} 0 0 1 0 ${r}A${rx.toFixed(2)} ${r} 0 0 ${c>0?0:1} 0 ${-r}Z`;
+  return `<svg viewBox="-30 -30 60 60"><circle r="${r}" fill="#1a2a30" stroke="rgba(255,255,255,.15)"/><path d="${lit}" fill="#e8f2f4" transform="${p>.5?"scale(-1,1)":""}"/></svg>`;
+}
+
+/* ===== view: tides ===== */
+function tankSVG(level){
+  const y=164-158*Math.min(.94,Math.max(.06,level));
+  let d="M0 0";for(let x=0;x<=200;x+=4)d+=`L${x} ${(3*Math.sin(x/100*2*Math.PI)).toFixed(2)}`;d+="L200 200L0 200Z";
+  return `<svg class="tank" viewBox="0 0 100 170" role="img" aria-label="Tide level"><defs><clipPath id="tk"><rect x="6" y="6" width="88" height="158" rx="24"/></clipPath><linearGradient id="wg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fd9b4"/><stop offset="1" stop-color="#1d6f84"/></linearGradient></defs>
+  <rect x="6" y="6" width="88" height="158" rx="24" fill="rgba(255,255,255,.04)" stroke="rgba(255,255,255,.18)" stroke-width="1.5"/>
+  <g clip-path="url(#tk)"><g style="transform:translateY(${y}px);transition:transform 1.2s"><path class="wv" d="${d}" fill="url(#wg)" opacity=".92"/></g></g></svg>`;
+}
+function tideCalc(){
+  const now=sNow(),h=heightAt(now),h2=heightAt(now+6*MIN),rising=h2>=h;
+  const up=T.hilo.filter(e=>e.t>now),nextH=up.find(e=>e.type==="H"),nextL=up.find(e=>e.type==="L");
+  const dayS=Math.floor(now/DAY)*DAY,dayC=T.curve.filter(p=>p.t>=dayS&&p.t<dayS+DAY),vs=dayC.map(p=>p.v);
+  const mn=Math.min(...vs),mx=Math.max(...vs);
+  return {now,h,rising,up,nextH,nextL,mn,mx,level:(h-mn)/((mx-mn)||1)};
+}
+function vTides(){
+  const c=tideCalc(),mp=moonPhase(c.now),illum=(1-Math.cos(2*Math.PI*mp))/2;
+  const nearNF=Math.min(mp,1-mp,Math.abs(mp-.5))<.07,nearQ=Math.abs(mp-.25)<.07||Math.abs(mp-.75)<.07;
+  const sr=W?.daily?.sunrise?.[0],ss=W?.daily?.sunset?.[0];
+  const cur=W?.current;
+  const ev=ev=>ev?`<b>${ev.v.toFixed(1)} ft</b> at ${fmtT(ev.t)} <span class="mut">· in ${dur(ev.t-c.now)}</span>`:"—";
+  return `<div class="tgrid">
+    <div class="card s7"><h3>Right now <em id="tclock">${fmtT(c.now)}</em></h3>
+      <div class="thero"><div>
+        <div class="big" id="th">${c.h.toFixed(1)}<small>ft</small></div>
+        <div class="state ${c.rising?"up":"down"}" id="ts">${c.rising?"▲ Rising":"▼ Falling"}</div>
+        <div class="next"><div><span class="tag">HIGH</span><span id="tnh">${ev(c.nextH)}</span></div><div><span class="tag">LOW</span><span id="tnl">${ev(c.nextL)}</span></div></div>
+      </div><div id="tank">${tankSVG(c.level)}</div></div></div>
+    <div class="card s5"><h3>Conditions <em>${esc(cfg.station.name)}</em></h3>
+      ${cur?`<div class="chips" style="margin-bottom:12px"><span class="chip">${wicon(cur.weather_code,cur.is_day).replace("<svg","<svg width=20 height=20")}<b>${Math.round(cur.temperature_2m)}°F</b></span>${(()=>{const w=windNow();return w?`<span class="chip">Wind <b>${Math.round(w.s)}${w.g!=null?"G"+Math.round(w.g):""} kt ${w.dr||dirName(w.dir)}</b></span>`:`<span class="chip">Wind <b>${Math.round(cur.wind_speed_10m*KT)} kt ${dirName(cur.wind_direction_10m)}</b></span>`;})()}${M?`<span class="chip">Waves <b>${M.wave_height.toFixed(1)} ft</b></span>`:""}</div>`:""}
+      <div class="kv"><div><small>Range today</small><b>${c.mn.toFixed(1)}–${c.mx.toFixed(1)}<span>ft</span></b></div>
+      <div><small>Water temp</small><b>${T.wtemp!=null?Math.round(T.wtemp)+"°F":(M&&M.sea_surface_temperature!=null?Math.round(M.sea_surface_temperature)+"°F":"—")}</b></div>
+      ${sr?`<div><small>Sunrise</small><b>${fmtT(parseT(sr))}</b></div><div><small>Sunset</small><b>${fmtT(parseT(ss))}</b></div>`:""}</div></div>
+    <div class="card s12"><h3>Tide curve <em>dashed line = now · drag for details${T.obs.length?" · amber = measured":""}</em></h3><div class="chartwrap"><canvas id="tchart" aria-label="Tide chart"></canvas></div></div>
+    <div class="card s7"><h3>Upcoming highs &amp; lows <em>${tideDemo?"demo":"NOAA predictions"}</em></h3><div class="list">${c.up.slice(0,8).map(e=>`<div class="ev"><div class="t ${e.type}">${e.type==="H"?"HIGH":"LOW"}</div><div>${wd(e.t)} ${fmtT(e.t)}</div><div><b>${e.v.toFixed(1)} ft</b> <span>${dur(e.t-c.now)}</span></div></div>`).join("")||'<p class="mut">No upcoming events loaded.</p>'}</div></div>
+    <div class="card s5"><h3>Moon &amp; tide strength</h3><div class="moon">${moonSVG(mp)}<div><b>${moonName(mp)}</b><div class="mut" style="font-size:13px;margin-top:2px">${Math.round(illum*100)}% lit</div></div></div>
+      <p class="note" style="font-family:var(--sans);font-size:13px;color:var(--mut);margin-top:12px">${nearNF?"Near a new or full moon: <b style='color:var(--txt)'>spring tides</b>, so bigger highs and lower lows than usual.":nearQ?"Near a quarter moon: <b style='color:var(--txt)'>neap tides</b>, so a smaller range than usual.":"Between spring and neap tides, so a typical range."}</p></div>
+  </div>`;
+}
+let hover=null;
+function drawTide(){
+  const c=$("#tchart"); if(!c||!T) return;
+  const dpr=Math.min(devicePixelRatio||1,2),w=c.clientWidth,h=c.clientHeight; if(!w) return;
+  c.width=Math.round(w*dpr); c.height=Math.round(h*dpr);
+  const x=c.getContext("2d"); x.setTransform(dpr,0,0,dpr,0,0); x.clearRect(0,0,w,h);
+  const now=sNow(),t0=now-6*HR,t1=now+30*HR,pts=T.curve.filter(p=>p.t>=t0-12*MIN&&p.t<=t1+12*MIN);
+  if(pts.length<2) return;
+  let mn=Math.min(...pts.map(p=>p.v)),mx=Math.max(...pts.map(p=>p.v));const pd=(mx-mn)*.2||1;mn-=pd;mx+=pd;
+  const L=34,R=12,Tp=22,B=26,X=t=>L+(t-t0)/(t1-t0)*(w-L-R),Y=v=>Tp+(1-(v-mn)/(mx-mn))*(h-Tp-B);
+  // night shading
+  const dl=W?.daily; if(dl){x.fillStyle="rgba(0,0,0,.28)";dl.time.forEach((d,i)=>{const ds=parseT(d),sr=parseT(dl.sunrise[i]),ss=parseT(dl.sunset[i]);
+    [[ds,sr],[ss,ds+DAY]].forEach(([a,b])=>{const A=Math.max(a,t0),Bb=Math.min(b,t1);if(Bb>A)x.fillRect(X(A),Tp-8,X(Bb)-X(A),h-Tp-B+8);});});}
+  // grid
+  x.font="11px ui-monospace,monospace";x.textAlign="right";x.lineWidth=1;
+  const step=(mx-mn)>8?2:1;for(let v=Math.ceil(mn/step)*step;v<=mx;v+=step){const y=Y(v);x.strokeStyle="rgba(255,255,255,.07)";x.beginPath();x.moveTo(L,y);x.lineTo(w-R,y);x.stroke();x.fillStyle="#5b7077";x.fillText(v,L-6,y+4);}
+  x.textAlign="center";for(let t=Math.ceil(t0/(3*HR))*3*HR;t<=t1;t+=3*HR){const hh=new Date(t).getUTCHours();x.fillStyle=hh===0?"#8aa0a6":"#5b7077";x.fillText(hh===0?wd(t):fmtH(t),X(t),h-8);x.strokeStyle=hh===0?"rgba(255,255,255,.16)":"rgba(255,255,255,.05)";x.beginPath();x.moveTo(X(t),Tp-8);x.lineTo(X(t),h-B);x.stroke();}
+  // curve
+  const path=()=>{x.beginPath();pts.forEach((p,i)=>{i?x.lineTo(X(p.t),Y(p.v)):x.moveTo(X(p.t),Y(p.v));});};
+  path();x.strokeStyle="#4fd9b4";x.lineWidth=2.4;x.lineJoin="round";x.stroke();
+  x.lineTo(X(pts[pts.length-1].t),h-B);x.lineTo(X(pts[0].t),h-B);x.closePath();const g=x.createLinearGradient(0,Tp,0,h-B);g.addColorStop(0,"rgba(76,201,224,.38)");g.addColorStop(1,"rgba(76,201,224,.02)");x.fillStyle=g;x.fill();
+  // observed
+  const ob=T.obs.filter(p=>p.t>=t0&&p.t<=now); if(ob.length>1){x.beginPath();ob.forEach((p,i)=>{i?x.lineTo(X(p.t),Y(p.v)):x.moveTo(X(p.t),Y(p.v));});x.strokeStyle="#f2c14e";x.lineWidth=1.6;x.setLineDash([3,3]);x.stroke();x.setLineDash([]);}
+  // hi/lo markers
+  x.textAlign="center";T.hilo.filter(e=>e.t>=t0&&e.t<=t1).forEach(e=>{const px=X(e.t),py=Y(e.v);x.fillStyle=e.type==="H"?"#4fd9b4":"#f2c14e";x.beginPath();x.arc(px,py,4,0,7);x.fill();
+    x.font="600 11.5px ui-monospace,monospace";x.fillText(e.v.toFixed(1)+" ft",px,e.type==="H"?py-18:py+24);x.font="10.5px ui-monospace,monospace";x.fillStyle="#8aa0a6";x.fillText(fmtT(e.t).replace(" ",""),px,e.type==="H"?py-7:py+13);});
+  // now
+  const nx=X(now),ny=Y(heightAt(now));x.setLineDash([4,4]);x.strokeStyle="rgba(255,255,255,.55)";x.beginPath();x.moveTo(nx,Tp-8);x.lineTo(nx,h-B);x.stroke();x.setLineDash([]);x.fillStyle="#fff";x.beginPath();x.arc(nx,ny,5,0,7);x.fill();
+  // hover
+  if(hover!=null){const t=t0+Math.min(1,Math.max(0,(hover-L)/(w-L-R)))*(t1-t0),v=heightAt(t),hx=X(t),hy=Y(v);
+    x.strokeStyle="rgba(255,255,255,.5)";x.beginPath();x.moveTo(hx,Tp-8);x.lineTo(hx,h-B);x.stroke();x.fillStyle="#4fd9b4";x.beginPath();x.arc(hx,hy,5,0,7);x.fill();
+    const txt=`${wd(t)} ${fmtT(t)} · ${v.toFixed(2)} ft`;x.font="600 12px ui-monospace,monospace";const tw=x.measureText(txt).width+16,bx=Math.min(w-tw-4,Math.max(4,hx-tw/2));x.fillStyle="rgba(8,18,22,.94)";x.strokeStyle="rgba(255,255,255,.2)";x.beginPath();x.roundRect(bx,2,tw,22,7);x.fill();x.stroke();x.fillStyle="#e8f2f4";x.textAlign="left";x.fillText(txt,bx+8,17);}
+}
+function bindChart(){const c=$("#tchart");if(!c)return;const mv=e=>{hover=e.clientX-c.getBoundingClientRect().left;drawTide();};c.addEventListener("pointermove",mv);c.addEventListener("pointerdown",mv);c.addEventListener("pointerleave",()=>{hover=null;drawTide();});}
+
+/* ===== view: weather ===== */
+function vWeather(){
+  const c=W.current,h=W.hourly,d=W.daily,wm=windNow();
+  const i0=Math.max(0,h.time.findIndex(t=>parseT(t)>=Math.floor(parseT(c.time)/HR)*HR));
+  const hrs=[...Array(24)].map((_,k)=>i0+k).filter(i=>i<h.time.length);
+  const lo=Math.min(...d.temperature_2m_min),hi=Math.max(...d.temperature_2m_max);
+  return `<div class="tgrid">
+    <div class="card s7"><h3>Now <em>${esc(cfg.station.name)}</em></h3>
+      <div class="wnow"><div class="ico">${wicon(c.weather_code,c.is_day)}</div><div><div class="big">${Math.round(c.temperature_2m)}<small>°F</small></div><div style="font-size:16px;font-weight:600;margin-top:6px">${WCODE[c.weather_code]||"—"}</div><div class="mut" style="font-size:13px;margin-top:2px">Feels like ${Math.round(c.apparent_temperature)}° · High ${Math.round(d.temperature_2m_max[0])}° / Low ${Math.round(d.temperature_2m_min[0])}°</div></div></div></div>
+    <div class="card s5"><h3>Wind <em>${wm?"measured":"forecast model"}</em></h3><div style="display:flex;gap:16px;align-items:center">
+      <svg class="compass" viewBox="-40 -40 80 80"><circle r="36" fill="none" stroke="rgba(255,255,255,.14)"/><text y="-26" text-anchor="middle" font-size="9" fill="#8aa0a6">N</text><g transform="rotate(${((wm?wm.dir:c.wind_direction_10m)+180)%360})"><path d="M0 -24L7 10L0 5L-7 10Z" fill="#4fd9b4"/></g></svg>
+      <div><div class="big" style="font-size:36px">${Math.round(wm?wm.s:c.wind_speed_10m*KT)}<small class="mut" style="font-size:15px;letter-spacing:0"> kt</small></div><div class="mut" style="font-size:13px">from the ${wm?(wm.dr||dirName(wm.dir)):dirName(c.wind_direction_10m)} · gusts ${Math.round(wm?(wm.g!=null?wm.g:wm.s):c.wind_gusts_10m*KT)} kt</div><div class="mut" style="font-size:12px;margin-top:2px">${Math.round((wm?wm.s:c.wind_speed_10m*KT)/KT)} mph</div></div></div>
+      ${wm?`<canvas class="spark" id="wspark" style="height:70px"></canvas><p class="note" style="margin-top:6px">Last 6 hours: <span style="color:var(--acc)">wind</span> and <span style="color:var(--sand)">gusts</span>, knots. Sensor: ${esc(WIND.name)} at ${fmtT(wm.t)}. Forecast model says ${Math.round(c.wind_speed_10m*KT)} kt.</p>`:`<p class="note">${WIND?"The station's wind sensor hasn't reported in over 90 minutes, so this is the forecast model.":"No wind sensor at this station, so this is the forecast model."}</p>`}</div>
+    <div class="card s12"><h3>Details</h3><div class="kv">
+      <div><small>Humidity</small><b>${Math.round(c.relative_humidity_2m)}<span>%</span></b></div>
+      <div><small>Pressure</small><b>${(c.pressure_msl*0.02953).toFixed(2)}<span>inHg</span></b></div>
+      <div><small>Cloud cover</small><b>${Math.round(c.cloud_cover)}<span>%</span></b></div>
+      <div><small>Rain now</small><b>${c.precipitation.toFixed(2)}<span>in</span></b></div>
+      <div><small>UV today</small><b>${Math.round(d.uv_index_max[0])}</b></div>
+      <div><small>Sunrise</small><b>${fmtT(parseT(d.sunrise[0]))}</b></div><div><small>Sunset</small><b>${fmtT(parseT(d.sunset[0]))}</b></div>
+      ${M?`<div><small>Waves</small><b>${M.wave_height.toFixed(1)}<span>ft @ ${Math.round(M.wave_period)}s</span></b></div>`:""}
+      ${M&&M.sea_surface_temperature!=null?`<div><small>Sea temp</small><b>${Math.round(M.sea_surface_temperature)}<span>°F</span></b></div>`:""}</div></div>
+    <div class="card s12"><h3>Next 24 hours</h3><div class="hours">${hrs.map(i=>`<div class="hr"><div class="mut">${i===i0?"Now":fmtH(parseT(h.time[i]))}</div>${wicon(h.weather_code[i],h.is_day[i])}<b>${Math.round(h.temperature_2m[i])}°</b><div class="p">${h.precipitation_probability[i]>=10?h.precipitation_probability[i]+"%":""}</div><div class="mut" style="font-size:11px">${Math.round(h.wind_speed_10m[i])} mph</div></div>`).join("")}</div></div>
+    <div class="card s12"><h3>7 days</h3><div class="days">${d.time.map((t,i)=>`<div class="day"><b>${i===0?"Today":wd(parseT(t))}</b>${wicon(d.weather_code[i])}<span class="mut wd">${WCODE[d.weather_code[i]]||""}</span><span class="rain">${d.precipitation_probability_max[i]>=10?d.precipitation_probability_max[i]+"%":""}</span><div class="trng"><i style="left:${(d.temperature_2m_min[i]-lo)/(hi-lo||1)*100}%;right:${100-(d.temperature_2m_max[i]-lo)/(hi-lo||1)*100}%"></i></div><span class="lo">${Math.round(d.temperature_2m_min[i])}°</span><span class="hi">${Math.round(d.temperature_2m_max[i])}°</span></div>`).join("")}</div></div>
+  </div>`;
+}
+
+/* ===== view: server ===== */
+let SV={data:null,err:null,demo:false,hist:[],nrx:[],ntx:[],last:0};
+function srvURL(path){const b=cfg.server.replace(/\/+$/,"").replace(/\/stats.*$/,"");return b+path+(cfg.token?"?t="+encodeURIComponent(cfg.token):"");}
+const gb=b=>b>=1e12?(b/1e12).toFixed(2)+" TB":(b/1e9).toFixed(b>=1e11?0:1)+" GB";
+const col=p=>p>=92?"var(--bad)":p>=80?"var(--sand)":"var(--acc)";
+function demoServer(){
+  const t=Date.now()/1000,cpu=Math.max(2,Math.min(95,22+18*Math.sin(t/7)+8*Math.sin(t/2.3)+Math.random()*4));
+  return {host:"demo-pi",os:"Linux (demo data)",uptime_s:Math.floor(t%1e6),cpu:{model:"ARMv8 Cortex-A72",board:"Raspberry Pi 4 Model B (demo)",arch:"aarch64",cores:4,freq_mhz:1500,max_mhz:1800,temp_c:+(52+cpu/8).toFixed(1),usage:+cpu.toFixed(1),per_core:[0,1,2,3].map(i=>+(cpu*(.6+i*.25)+Math.random()*5).toFixed(1)),load:[+(cpu/30).toFixed(2),0.61,0.55]},mem:{total:4e9,used:1.3e9+2e8*Math.sin(t/9),swap_total:1e9,swap_used:2e7},network:demoNet(t),disks:[{mount:"/",device:"/dev/mmcblk0p2",fs:"ext4",total:62e9,used:21e9,free:41e9,pct:33.9},{mount:"/mnt/storage",device:"/dev/sda1",fs:"ext4",total:2e12,used:1.74e12,free:2.6e11,pct:87}]};
+}
+function demoNet(t){
+  const D=[["192.168.1.1","router","a4:2b:b0:11:22:33","REACHABLE",1,0],["192.168.1.20","demo-pi","dc:a6:32:aa:bb:cc","THIS SERVER",0,1],["192.168.1.34","iphone","3e:5f:12:9a:41:07","REACHABLE",0,0],["192.168.1.37","galaxy-s24","7a:1c:88:20:de:19","REACHABLE",0,0],["192.168.1.41","living-room-tv","b8:7b:c5:44:90:21","STALE",0,0],["192.168.1.52","macbook-pro","f0:18:98:6e:33:a0","REACHABLE",0,0],["192.168.1.60","","24:0a:c4:5d:70:12","STALE",0,0],["192.168.1.71","wyze-cam-front","2c:aa:8e:10:55:9f","REACHABLE",0,0],["192.168.1.88","kasa-plug","60:a4:b7:0c:2e:81","STALE",0,0]];
+  return {iface:"wlan0",gateway:"192.168.1.1",ip:"192.168.1.20",wifi:{ssid:"HomeNet-5G",freq_mhz:5180,signal_dbm:-52,rx_mbps:433.3,tx_mbps:390},
+    rate:{rx_mbps:+(18+14*Math.sin(t/5)+Math.random()*6).toFixed(2),tx_mbps:+(3+2*Math.sin(t/3)+Math.random()).toFixed(2)},
+    devices:D.map(([ip,name,mac,state,gateway,self])=>({ip,name,mac,state,gateway:!!gateway,self:!!self,private_mac:"26ae".includes(mac[1])})),
+    scan_ts:Math.floor(t)-25,scanning:false,speed:{running:false,down_mbps:312.4,up_mbps:41.2,ping_ms:14,ts:Math.floor(t)-1200,error:null}};
+}
+function demoEvents(){const n=Math.floor(Date.now()/1000);return [
+ {ts:n-240,kind:"device_new",sev:"warn",msg:"NEW device on your network: Unknown device  192.168.1.88  3e:5f:12:9a:41:99  (private address)"},
+ {ts:n-1500,kind:"speedtest",sev:"info",msg:"Speed test: down 312 / up 41 Mbps, ping 14 ms"},
+ {ts:n-3100,kind:"device_join",sev:"info",msg:"iphone connected  192.168.1.34"},
+ {ts:n-9000,kind:"internet",sev:"info",msg:"Internet is back (was down about 3 min)"},
+ {ts:n-9200,kind:"internet",sev:"bad",msg:"Internet appears to be down (no reply from 1.1.1.1)"},
+ {ts:n-20000,kind:"device_leave",sev:"info",msg:"galaxy-s24 left the network  192.168.1.37"},
+ {ts:n-30000,kind:"server",sev:"info",msg:"Monitoring started"}];}
+async function pollServer(){
+  if(!cfg.server){SV.data=demoServer();SV.data.events=demoEvents();SV.data.known_devices=9;SV.data.links={gateway_ms:1.8,internet_ms:14.2};SV.data.printer={found:true,name:"ACARS-printer",state:"idle",via:"demo"};SV.data.network.devices.forEach(x=>{x.ms=x.state==="REACHABLE"?+(2+Math.random()*30).toFixed(1):null;});SV.demo=true;SV.err=null;}
+  else{
+    try{SV.data=await getJSON(srvURL("/stats"),4500);SV.demo=false;SV.err=null;}
+    catch(e){SV.err=(e.name==="AbortError"?"timed out":e.message)||"failed";}
+  }
+  if(SV.data){SV.hist.push(SV.data.cpu.usage);if(SV.hist.length>60)SV.hist.shift();const r=SV.data.network&&SV.data.network.rate;if(r){SV.nrx.push(r.rx_mbps);SV.ntx.push(r.tx_mbps);if(SV.nrx.length>60){SV.nrx.shift();SV.ntx.shift();}}SV.last=Date.now();}
+  if(view==="server") updateServer(); if(view==="network") updateNetwork();
+  setStat(); paint();
+}
+function upt(s){const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return (d?d+"d ":"")+h+"h "+m+"m";}
+function vServer(){
+  return `<div class="tgrid">
+    ${SV.err?`<div class="card s12" style="border-color:rgba(255,107,107,.4)"><b style="color:var(--bad)">Can't reach the server</b><div class="note">${esc(SV.err)}. Showing the last reading. Check the address below, that server-stats.py is running, and that the address is https if this page is.</div></div>`:""}
+    ${SV.demo?`<div class="card s12" style="border-color:rgba(242,193,78,.35)"><b style="color:var(--sand)">Demo data</b><div class="note">No server address saved yet, so these are made-up numbers. Add yours in the Connect card at the bottom.</div></div>`:""}
+    <div class="card s5" id="cpucard"></div>
+    <div class="card s7" id="diskcard"></div>
+    <div class="card s12"><h3>Connect <em>${cfg.server?"saved":"not set"}</em></h3>
+      <div class="form"><input type="url" id="surl" placeholder="https://your-server.example.com   or   http://192.168.1.20:8787" value="${esc(cfg.server)}" autocomplete="off"><input type="password" id="stok" placeholder="Token (only if you set STATS_TOKEN on the server)" value="${esc(cfg.token)}" autocomplete="off">
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="ssave">Save &amp; connect</button><button class="btn" id="sclear">Clear (demo)</button></div></div>
+      <p class="note">The page reads <b>/stats</b> from a small script (server-stats.py) running on your server every 4 seconds. Browsers block a secure (https) page from reading a plain http address, so for a hosted page use an https address, such as a Cloudflare Tunnel.</p></div>
+  </div>`;
+}
+function updateServer(){
+  const d=SV.data; if(!d||!active||view!=="server"||!$("#cpucard")) return;
+  const c=d.cpu,m=d.mem,mp=m.total?m.used/m.total*100:0,R=58,C=2*Math.PI*R;
+  $("#cpucard").innerHTML=`<h3>Processor <em>${esc(d.host)}</em></h3>
+    <div class="cpu"><div class="gauge"><svg viewBox="0 0 150 150"><circle cx="75" cy="75" r="${R}" fill="none" stroke="rgba(255,255,255,.09)" stroke-width="12"/><circle cx="75" cy="75" r="${R}" fill="none" stroke="${col(c.usage)}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-c.usage/100)}" style="transition:stroke-dashoffset .8s"/></svg><div class="c"><b>${Math.round(c.usage)}%</b><small>busy</small></div></div>
+    <div style="flex:1;min-width:150px"><div style="font-weight:600;font-size:14px">${esc(c.board||c.model)}</div>${c.board?`<div class="mut" style="font-size:12.5px;margin-top:2px">${esc(c.model)}</div>`:""}<div class="mut" style="font-size:12.5px;margin-top:6px;font-family:var(--mono)">${c.cores} cores · ${esc(c.arch||"")}${c.freq_mhz?" · "+c.freq_mhz+" MHz":""}</div></div></div>
+    <canvas class="spark" id="cspark"></canvas>
+    <div class="kv" style="margin-top:12px"><div><small>Load 1/5/15</small><b style="font-size:15px">${c.load.join(" ")}</b></div><div><small>Temp</small><b>${c.temp_c!=null?c.temp_c+"°C":"—"}</b></div><div><small>Memory</small><b>${Math.round(mp)}<span>% of ${gb(m.total)}</span></b></div><div><small>Uptime</small><b style="font-size:15px">${d.uptime_s!=null?upt(d.uptime_s):"—"}</b></div></div>
+    <div class="cores">${c.per_core.map((v,i)=>`<div class="core"><span>cpu${i}</span><div class="tr"><i style="width:${v}%;background:${col(v)}"></i></div><span style="text-align:right">${Math.round(v)}%</span></div>`).join("")}</div>`;
+  $("#diskcard").innerHTML=`<h3>Storage <em>${esc(d.os)}</em></h3>`+d.disks.map(k=>`<div class="disk"><div class="top"><b>${esc(k.mount)}</b><span>${esc(k.device)} · ${esc(k.fs)}</span></div><div class="tr"><i style="width:${k.pct}%;background:${col(k.pct)}"></i></div><div class="nums"><span><b>${gb(k.free)}</b> free</span><span>${gb(k.used)} used of ${gb(k.total)}</span><span><b>${Math.round(k.pct)}%</b></span></div></div>`).join("");
+  spark($("#cspark"),SV.hist);
+}
+function spark(c,data){
+  if(!c)return;const dpr=Math.min(devicePixelRatio||1,2),w=c.clientWidth,h=c.clientHeight;if(!w)return;c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);
+  const x=c.getContext("2d");x.setTransform(dpr,0,0,dpr,0,0);const n=60,Y=v=>h-3-v/100*(h-6),off=n-data.length;
+  x.strokeStyle="rgba(255,255,255,.07)";[25,50,75].forEach(v=>{x.beginPath();x.moveTo(0,Y(v));x.lineTo(w,Y(v));x.stroke();});
+  if(data.length<2)return;x.beginPath();data.forEach((v,i)=>{const X=(i+off)/(n-1)*w;i?x.lineTo(X,Y(v)):x.moveTo(X,Y(v));});x.strokeStyle="#4fd9b4";x.lineWidth=1.8;x.lineJoin="round";x.stroke();
+  x.lineTo(w,h);x.lineTo(off/(n-1)*w,h);x.closePath();const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,"rgba(76,201,224,.35)");g.addColorStop(1,"rgba(76,201,224,0)");x.fillStyle=g;x.fill();
+}
+
+/* ===== view: network ===== */
+const ago=ts=>{const s=Math.max(0,Math.round(Date.now()/1000-ts));return s<90?s+"s ago":s<5400?Math.round(s/60)+" min ago":Math.round(s/3600)+" h ago";};
+let editingMac=null;
+function vNetwork(){
+  return `<div class="tgrid">
+    ${SV.err?`<div class="card s12" style="border-color:rgba(255,107,107,.4)"><b style="color:var(--bad)">Can't reach the server</b><div class="note">${esc(SV.err)}. Set the address on the Server tab.</div></div>`:""}
+    ${SV.demo?`<div class="card s12" style="border-color:rgba(242,193,78,.35)"><b style="color:var(--sand)">Demo data</b><div class="note">No server address saved yet, so these devices and speeds are made up. Add yours on the Server tab.</div></div>`:""}
+    <div class="card s5" id="wificard"></div><div class="card s7" id="speedcard"></div><div class="card s12" id="devcard"></div><div class="card s12" id="evcard"></div></div>`;
+}
+function sparkMulti(c,series){
+  if(!c)return;const dpr=Math.min(devicePixelRatio||1,2),w=c.clientWidth,h=c.clientHeight;if(!w)return;c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);
+  const x=c.getContext("2d");x.setTransform(dpr,0,0,dpr,0,0);const n=60,mx=Math.max(1,...series.flatMap(s=>s.d))*1.2,Y=v=>h-3-v/mx*(h-6);
+  x.strokeStyle="rgba(255,255,255,.07)";[.25,.5,.75].forEach(f=>{x.beginPath();x.moveTo(0,h*f);x.lineTo(w,h*f);x.stroke();});
+  series.forEach(s=>{if(s.d.length<2)return;const off=n-s.d.length;x.beginPath();s.d.forEach((v,i)=>{const X=(i+off)/(n-1)*w;i?x.lineTo(X,Y(v)):x.moveTo(X,Y(v));});x.strokeStyle=s.c;x.lineWidth=1.8;x.lineJoin="round";x.stroke();});
+}
+const EVC={bad:"var(--bad)",warn:"var(--sand)",info:"var(--acc)"};
+const EVL={device_new:"New device",device_join:"Connected",device_leave:"Left",device_ip:"Address change",internet:"Internet",wifi:"WiFi",speedtest:"Speed test",traffic:"Traffic",gateway:"Router",server:"Monitor",baseline:"Baseline"};
+function wifiActivityHTML(d){
+  const n=d.network;if(!n)return "";const w=n.wifi,L=(n.devices||[]).filter(x=>!x.self),nm=x=>cfg.names[x.mac||x.ip]||x.name||"Unknown device";
+  const act=L.filter(x=>["REACHABLE","DELAY","PROBE"].includes(x.state)),fresh=L.filter(x=>x.new&&Date.now()/1000-x.first_seen<86400);
+  const sig=w&&w.signal_dbm,lab=sig==null?"":sig>=-55?"excellent":sig>=-65?"good":sig>=-75?"fair":"weak",band=w&&w.freq_mhz?(w.freq_mhz>5900?"6 GHz":w.freq_mhz>4900?"5 GHz":"2.4 GHz"):"";
+  const chip=(a,b,c)=>`<span class="chip" style="${c||""}"><span class="mut">${a}</span> <b>${b}</b></span>`;
+  const chips=[w?chip("WiFi",esc(w.ssid||"—")):chip("Link","wired"),w&&band?chip("Band",band):"",w&&sig!=null?chip("Signal",sig+" dBm "+lab):"",w&&w.rx_mbps!=null?chip("Link",Math.round(w.rx_mbps)+"↓ / "+Math.round(w.tx_mbps)+"↑ Mbps"):"",chip("Online now",act.length+" of "+L.length),chip("New (24h)",fresh.length,fresh.length?"border-color:var(--sand);color:var(--sand)":"")].join("");
+  const rows=[...act,...L.filter(x=>!act.includes(x))].map(x=>{const on=act.includes(x),isNew=x.new&&Date.now()/1000-x.first_seen<86400;
+    return `<div style="display:grid;grid-template-columns:9px 1fr auto;gap:10px;align-items:baseline;padding:6px 0;border-top:1px solid var(--line);font-size:13px"><i style="width:8px;height:8px;border-radius:50%;background:${on?"var(--acc)":"#4b5558"};align-self:center"></i><span>${esc(nm(x))}${isNew?' <span style="font-family:var(--mono);font-size:9.5px;padding:1px 6px;border-radius:5px;background:rgba(242,193,78,.2);color:var(--sand)">NEW</span>':""}${x.gateway?' <span class="mut">(router)</span>':""} <span class="mut" style="font-family:var(--mono);font-size:11px">${esc(x.ip)}</span></span><span class="mut" style="font-family:var(--mono);font-size:11px">${x.ms!=null?"ping "+x.ms+" ms":on?"no ping reply":"not seen"}</span></div>`;}).join("");
+  return `<div class="chips" style="margin:6px 0 12px">${chips}</div><div style="font-size:11px;letter-spacing:1px;color:var(--dim);margin:4px 0 4px;text-transform:uppercase">Connected devices</div>${rows}<div style="font-size:11px;letter-spacing:1px;color:var(--dim);margin:18px 0 2px;text-transform:uppercase">Events</div>`;
+}
+function evCardHTML(d){
+  const L=d.events;
+  if(!L)return '<h3>Activity log</h3><p class="mut">The server script is an older version. Copy server-stats.py v3 to the Pi to get the activity log.</p>';
+  const rows=L.slice(0,40).map(e=>{const t=new Date(e.ts*1000);return `<div style="display:grid;grid-template-columns:9px 92px 1fr auto;gap:10px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line);font-size:13px"><i style="width:8px;height:8px;border-radius:50%;background:${EVC[e.sev]||EVC.info};align-self:center"></i><span class="mut" style="font-family:var(--mono);font-size:11px">${esc(EVL[e.kind]||e.kind)}</span><span style="${e.sev==="warn"||e.sev==="bad"?"font-weight:600":""}">${esc(e.msg)}</span><span class="mut" style="font-family:var(--mono);font-size:11px;white-space:nowrap" title="${t.toLocaleString()}">${ago(e.ts)}</span></div>`;}).join("");
+  return `<h3>Activity log <em>${L.length} events · ${d.known_devices!=null?d.known_devices+" known devices":""}</em></h3>${wifiActivityHTML(d)}${rows||'<p class="mut">Nothing yet. Events appear when devices join or leave, WiFi or internet changes, or a speed test runs.</p>'}
+    <p class="note">Ping times are how fast each device answers the Pi, not what the device is doing. The Pi can't see what your devices talk to on the internet; only your router can. New devices are anything the server hasn't seen before. A device counts as gone after about 3 minutes of not showing up. Devices that sleep deeply can look like they leave and rejoin. Saved on the server, so it survives restarts.</p>`;
+}
+function updateNetwork(){
+  const d=SV.data; if(!d||!active||view!=="network"||!$("#wificard"))return; const n=d.network;
+  if(!n){$("#wificard").innerHTML='<h3>Network</h3><p class="mut">The server script is an older version with no network data. Replace it with server-stats.py v2.</p>';$("#speedcard").innerHTML="";$("#devcard").innerHTML="";return;}
+  const w=n.wifi;
+  if(w){const s=w.signal_dbm,lv=s==null?0:s>=-55?4:s>=-65?3:s>=-75?2:1,lab=["—","Weak","Fair","Good","Excellent"][lv],band=w.freq_mhz?(w.freq_mhz>5900?"6 GHz":w.freq_mhz>4900?"5 GHz":"2.4 GHz"):"";
+    $("#wificard").innerHTML=`<h3>Wi-Fi link <em>${esc(n.iface)}</em></h3><div style="display:flex;gap:14px;align-items:center;margin-bottom:14px"><div class="bars4" aria-hidden="true">${[1,2,3,4].map(i=>`<i class="${i<=lv?"on":""}" style="height:${6+i*5}px"></i>`).join("")}</div><div><div style="font-size:20px;font-weight:600">${esc(w.ssid||"Connected")}</div><div class="mut" style="font-size:13px">${lab}${s!=null?" · "+s+" dBm":""}${band?" · "+band:""}</div></div></div>
+    <div class="kv"><div><small>Link speed ↓</small><b>${w.rx_mbps!=null?Math.round(w.rx_mbps):"—"}<span>Mbps</span></b></div><div><small>Link speed ↑</small><b>${w.tx_mbps!=null?Math.round(w.tx_mbps):"—"}<span>Mbps</span></b></div><div><small>This server</small><b style="font-size:15px">${esc(n.ip||"—")}</b></div><div><small>Router</small><b style="font-size:15px">${esc(n.gateway||"—")}</b></div></div>
+    <p class="note">Link speed is the radio rate between this server and your router, which is the ceiling. Real speed is the Internet speed test below.</p>`;}
+  else $("#wificard").innerHTML=`<h3>Connection <em>${esc(n.iface||"?")}</em></h3><div style="font-size:20px;font-weight:600;margin-bottom:12px">Wired (no Wi-Fi radio in use)</div><div class="kv"><div><small>This server</small><b style="font-size:15px">${esc(n.ip||"—")}</b></div><div><small>Router</small><b style="font-size:15px">${esc(n.gateway||"—")}</b></div></div>`;
+  const r=n.rate||{rx_mbps:0,tx_mbps:0},sp=n.speed||{};
+  $("#speedcard").innerHTML=`<h3>Throughput <em>live · this server</em></h3><div class="rate"><div><small>Download</small><div class="big" style="color:var(--acc)">${r.rx_mbps.toFixed(1)}<span>Mbps</span></div></div><div><small>Upload</small><div class="big" style="color:var(--sand)">${r.tx_mbps.toFixed(1)}<span>Mbps</span></div></div></div><canvas class="spark" id="nspark"></canvas>
+    <div style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)"><div><div style="font-size:12px;letter-spacing:.9px;text-transform:uppercase;color:var(--mut);font-weight:600">Internet speed test</div>
+    <div style="margin-top:6px;font-family:var(--mono);font-size:15px">${sp.running?'<span class="mut">Testing… about 20 seconds</span>':sp.down_mbps!=null?`<b style="color:var(--acc)">↓ ${sp.down_mbps}</b> <span class="mut">Mbps</span> &nbsp; <b style="color:var(--sand)">↑ ${sp.up_mbps}</b> <span class="mut">Mbps</span> &nbsp; <b>${sp.ping_ms}</b> <span class="mut">ms</span>`:'<span class="mut">No test run yet</span>'}</div>
+    <div class="note" style="margin-top:4px">${sp.error?'<span style="color:var(--bad)">Last test failed: '+esc(sp.error)+'</span>':sp.ts?"Last run "+ago(sp.ts):""}</div></div>
+    <button class="btn pri" id="spd" ${sp.running?"disabled":""}>${sp.running?"Running…":"Run speed test"}</button></div>`;
+  $("#spd").onclick=runSpeed; sparkMulti($("#nspark"),[{d:SV.nrx,c:"#4fd9b4"},{d:SV.ntx,c:"#f2c14e"}]);
+  $("#evcard").innerHTML=evCardHTML(d);
+  if(editingMac)return;
+  const L=n.devices||[],nm=x=>cfg.names[x.mac||x.ip]||x.name||"";
+  const rows=L.map(x=>{const cls=x.state==="REACHABLE"||x.state==="DELAY"||x.state==="PROBE"?"a":x.self?"s":"i",stl=x.self?"This server":cls==="a"?"Active":"Idle";
+    return `<div class="ndev"><span class="dot ${cls}"></span><div><span class="dn" data-mac="${x.mac||x.ip}" title="Click to rename">${esc(nm(x)||"Unknown device")}</span>${x.gateway?'<span class="tag2 r">ROUTER</span>':""}${x.private_mac?'<span class="tag2" title="Phones often use a random private Wi-Fi address">PRIVATE ADDR</span>':""}${x.new&&Date.now()/1000-x.first_seen<86400?'<span class="tag2" style="background:rgba(242,193,78,.2);color:var(--sand)">NEW</span>':""}<div class="meta">${esc(x.ip)} · ${esc(x.mac)}</div></div><div class="st">${stl}</div></div>`;}).join("");
+  const act=L.filter(x=>x.state==="REACHABLE"||x.state==="DELAY"||x.state==="PROBE"||x.self).length;
+  $("#devcard").innerHTML=`<h3>Devices on your network <em>${L.length} found · ${act} active${n.scan_ts?" · scanned "+ago(n.scan_ts):""}</em></h3><div style="display:flex;justify-content:flex-end;margin:-6px 0 10px"><button class="btn" id="rescan">${n.scanning?"Scanning…":"Rescan now"}</button></div>${rows||'<p class="mut">No devices found yet. The first scan takes about 10 seconds.</p>'}
+    <p class="note">Click a name to give it a nickname, saved in this browser. This list comes from the server's own view of the network, so a device that's asleep or blocks pings may be missing, and a router that isolates Wi-Fi clients will hide some.</p>`;
+  $("#rescan").onclick=()=>{if(cfg.server){fetch(srvURL("/scan")).catch(()=>{});} toast("Rescanning…");};
+}
+function toast(t){const e=document.createElement("div");e.className="banner";e.style.cssText="position:fixed;left:50%;bottom:30px;transform:translateX(-50%);z-index:60";e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),1800);}
+async function runSpeed(){
+  if(!cfg.server){SV.data.network.speed={running:false,down_mbps:+(250+Math.random()*80).toFixed(1),up_mbps:+(35+Math.random()*10).toFixed(1),ping_ms:12+(Math.random()*8|0),ts:Math.floor(Date.now()/1000),error:null};updateNetwork();return;}
+  try{await fetch(srvURL("/speedtest"));}catch(e){}
+  setTimeout(pollServer,800);
+}
+document.addEventListener("click",e=>{const el=e.target.closest(".dn");if(!el||editingMac)return;const mac=el.dataset.mac;editingMac=mac;
+  const inp=document.createElement("input");inp.type="text";inp.value=cfg.names[mac]||(el.textContent==="Unknown device"?"":el.textContent);inp.maxLength=40;el.replaceWith(inp);inp.focus();inp.select();
+  const done=ok=>{if(ok){const v=inp.value.trim();if(v)cfg.names[mac]=v;else delete cfg.names[mac];saveCfg();}editingMac=null;updateNetwork();};
+  inp.addEventListener("keydown",k=>{if(k.key==="Enter")done(true);if(k.key==="Escape")done(false);});inp.addEventListener("blur",()=>editingMac&&done(true));});
+
+function drawWind(){const c=$("#wspark");if(!c||!WIND)return;const r=WIND.series.slice(-60);sparkMulti(c,[{d:r.map(p=>p.g!=null?p.g:p.s),c:"#f2c14e"},{d:r.map(p=>p.s),c:"#4fd9b4"}]);}
+/* ===== shell (embedded in Home Control) ===== */
+const TABS={tides:"Tides",weather:"Weather",server:"Server",network:"Network",map:"Map"};
+const GROUP={tides:["tides","weather"],weather:["tides","weather"],server:["server","network","map"],network:["server","network","map"],map:["server","network","map"]};
+let active=false,loaded=false,pollT=null,fastT=null;
+function html(v){view=v;return `<div class="tw" id="twroot"><div class="twhead"><div class="ttabs" id="twtabs"></div><div class="sp"></div><span class="pill" id="twstat"><span class="d"></span><span id="twstxt">…</span></span><button class="btn" id="twchg"><svg class="i" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span id="twstn">Station</span></button></div><div id="twbanner"></div><div id="twview"></div></div>`;}
+function render(){
+  if(!active||!$("#twroot"))return;
+  $("#twtabs").innerHTML=GROUP[view].map(k=>`<a class="ttab ${k===view?"on":""}" href="#${k}">${TABS[k]}</a>`).join("");
+  const geo=view==="tides"||view==="weather";
+  $("#twchg").style.display=geo?"":"none";
+  const b=[]; if(view==="tides"&&tideDemo)b.push("Couldn't reach NOAA, so these tides are demo data."); if(geo&&wxDemo)b.push("Couldn't reach Open-Meteo, so the weather is demo data.");
+  $("#twbanner").innerHTML=b.map(t=>`<div class="banner">${t} Open the page from your hosted site (not the Claude preview) and check your connection.</div>`).join("");
+  $("#twview").innerHTML=(geo&&(!T||!W))?'<div class="card">Loading…</div>':({tides:vTides,weather:vWeather,server:vServer,network:vNetwork,map:vMap})[view]();
+  if(view==="tides"){drawTide();bindChart();} if(view==="weather")drawWind();
+  if(view==="server"){bindServer();updateServer();} if(view==="network"){updateNetwork();} if(view==="map"){ensureMap();}
+  header();
+}
+function header(){const s=$("#twstn");if(s)s.textContent=cfg.station.name.length>28?cfg.station.name.slice(0,27)+"…":cfg.station.name;setStat();}
+function setStat(){
+  const p=$("#twstat"),t=$("#twstxt");if(!p)return;let cls="pill",txt="Live";
+  if(view==="server"||view==="network"||view==="map"){ if(SV.err){cls="pill bad";txt="Server offline";} else if(SV.demo){cls="pill warn";txt="Demo server";} else txt="Server online"; }
+  else if((view==="tides"&&tideDemo)||wxDemo){cls="pill warn";txt="Demo data";}
+  else txt="Live · NOAA + Open-Meteo";
+  p.className=cls;t.textContent=txt;
+}
+function bindServer(){
+  $("#ssave").onclick=()=>{cfg.server=$("#surl").value.trim();cfg.serverCleared=false;cfg.token=$("#stok").value.trim();saveCfg();SV.err=null;SV.hist=[];pollServer().then(render);};
+  $("#sclear").onclick=()=>{cfg.server="";cfg.serverCleared=true;cfg.token="";saveCfg();SV.hist=[];pollServer().then(render);};
+}
+function startPoll(){if(pollT)return;pollServer();pollT=setInterval(()=>{if(!document.hidden)pollServer();},4000);fastT=setInterval(()=>{if(SV.data&&SV.data.network&&SV.data.network.speed&&SV.data.network.speed.running)pollServer();},1500);}
+function stopPoll(){clearInterval(pollT);clearInterval(fastT);pollT=fastT=null;}
+function mount(v){view=v;active=true;render();if(!loaded){loaded=true;refresh();} if(GROUP[v][0]==="server")startPoll();else stopPoll(); if(v==="map")ensureSens();else stopSens();}
+function deactivate(){active=false;glanceOn=false;stopPoll();stopSens();}
+
+
+/* ===== overview glance cards (tides, weather, server) ===== */
+let glanceOn=false;
+const glHead=(t,href,sub)=>`<h3>${t} <em><a href="${href}" style="color:var(--acc);text-decoration:none">${sub} →</a></em></h3>`;
+function glTide(){
+  if(!T||!W)return glHead("Tides","#tides","details")+'<div class="mut" style="padding:18px 0">Loading…</div>';
+  const c=tideCalc(),ev=ev=>ev?`<b>${ev.v.toFixed(1)} ft</b> at ${fmtT(ev.t)} <span class="mut">· in ${dur(ev.t-c.now)}</span>`:"—";
+  return glHead("Tides","#tides",esc(cfg.station.name.split(",")[0]))+`<div class="tw"><div class="thero"><div>
+    <div class="big" id="th">${c.h.toFixed(1)}<small>ft</small></div>
+    <div class="state ${c.rising?"up":"down"}" id="ts">${c.rising?"▲ Rising":"▼ Falling"}</div>
+    <div class="next"><div><span class="tag">HIGH</span><span id="tnh">${ev(c.nextH)}</span></div><div><span class="tag">LOW</span><span id="tnl">${ev(c.nextL)}</span></div></div>
+    </div><div id="tank">${tankSVG(c.level)}</div></div></div>`;
+}
+function glWx(){
+  if(!W)return glHead("Weather","#weather","forecast")+'<div class="mut" style="padding:18px 0">Loading…</div>';
+  const c=W.current,d=W.daily,h=W.hourly,wm=windNow();
+  const wind=wm?`${Math.round(wm.s)}${wm.g!=null?"G"+Math.round(wm.g):""} kt ${wm.dr||dirName(wm.dir)}`:`${Math.round(c.wind_speed_10m*KT)} kt ${dirName(c.wind_direction_10m)}`;
+  let hr="";
+  try{const i0=Math.max(0,h.time.findIndex(t=>parseT(t)>=Math.floor(parseT(c.time)/HR)*HR));
+    hr=`<div class="glhr">${[...Array(8)].map((_,k)=>i0+k*2).filter(i=>i<h.time.length).map(i=>`<div><span class="mut">${fmtT(parseT(h.time[i])).replace(":00","").replace(" ","")}</span><span style="display:block">${wicon(h.weather_code[i],h.is_day?h.is_day[i]:1)}</span><b>${Math.round(h.temperature_2m[i])}°</b></div>`).join("")}</div>`;}catch(e){}
+  return glHead("Weather","#weather","forecast")+
+   `<div style="display:flex;align-items:center;gap:16px"><span style="width:40px;height:40px;display:inline-block">${wicon(c.weather_code,c.is_day)}</span><div><span class="big">${Math.round(c.temperature_2m)}<small>°F</small></span><div style="font-weight:600;font-size:13px;margin-top:2px">${WCODE[c.weather_code]||"—"}</div></div></div>
+    <div class="glkv"><div><span class="mut">Wind </span><b>${wind}</b>${wm?' <span class="mut">measured</span>':""}</div><div><span class="mut">High / low </span><b>${Math.round(d.temperature_2m_max[0])}° / ${Math.round(d.temperature_2m_min[0])}°</b></div><div><span class="mut">Humidity </span><b>${Math.round(c.relative_humidity_2m)}%</b></div>${M?`<div><span class="mut">Waves </span><b>${M.wave_height.toFixed(1)} ft @ ${Math.round(M.wave_period)}s</b></div>`:`<div><span class="mut">Feels </span><b>${Math.round(c.apparent_temperature)}°</b></div>`}</div>${hr}`;
+}
+function glSrv(){
+  const d=SV.data;
+  if(!d)return glHead("Server","#server","details")+'<div class="mut" style="padding:18px 0">Connecting…</div>';
+  const c=d.cpu,m=d.mem,mp=m.total?m.used/m.total*100:0,root=d.disks.find(k=>k.mount==="/")||d.disks[0],n=d.network,w=n&&n.wifi;
+  const st=SV.err?["var(--bad)","Offline"]:SV.demo?["var(--sand)","Demo data"]:["var(--ok)","Online"];
+  const bar=(l,p,t)=>`<div style="display:grid;grid-template-columns:48px 1fr auto;gap:8px;align-items:center;font-size:12.5px;margin:5px 0"><span class="mut">${l}</span><div style="height:7px;border-radius:5px;background:rgba(255,255,255,.08);overflow:hidden"><i style="display:block;height:100%;width:${Math.min(100,p)}%;background:${col(p)}"></i></div><b>${t}</b></div>`;
+  return glHead("Server","#server",esc(d.host))+
+   `<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span style="width:9px;height:9px;border-radius:50%;background:${st[0]};box-shadow:0 0 8px ${st[0]}"></span><b style="font-size:14px">${st[1]}</b>${SV.err?`<span class="mut" style="font-size:12px">${esc(SV.err)}</span>`:`<span class="mut" style="font-size:12px">up ${upt(d.uptime_s)}</span>`}</div>
+    ${bar("CPU",c.usage,Math.round(c.usage)+"%"+(c.temp_c!=null?" · "+Math.round(c.temp_c)+"°C":""))}
+    ${bar("Memory",mp,Math.round(mp)+"%")}
+    ${root?bar("Disk",root.pct,gb(root.free)+" free"):""}
+    ${(()=>{const e=d.events&&d.events.find(x=>x.kind!=="server");return e?`<div style="font-size:12px;margin-top:8px;color:${EVC[e.sev]||"var(--mut)"}">${esc(e.msg.length>60?e.msg.slice(0,58)+"…":e.msg)} <span class="mut">· ${ago(e.ts)}</span></div>`:"";})()}${w?`<div style="font-size:12.5px;margin-top:8px" class="mut">WiFi <b style="color:var(--text)">${esc(w.ssid||"—")}</b> · ${w.signal_dbm} dBm · ${n.devices?n.devices.length:0} devices</div>`:""}`;
+}
+function paint(){const a=$("#gl-tide");if(!a)return;a.innerHTML=glTide();$("#gl-wx").innerHTML=glWx();{const _sv=$("#gl-srv");if(_sv)_sv.innerHTML=glSrv();}const tc=$("#gl-tchart");if(tc&&T){if(!tc.dataset.on){tc.dataset.on="1";tc.innerHTML='<div class="tw"><div class="chartwrap"><canvas id="tchart" aria-label="Tide chart"></canvas></div></div>';bindChart();}drawTide();}}
+function glance(on){
+  if(!on){glanceOn=false;if(!active){stopPoll();stopSens();}return;}
+  active=false;glanceOn=true;if(!loaded){loaded=true;refresh();}startPoll();ensureSens();ensureMap();paint();
+}
+
+/* quick in-place refresh of the live tide numbers */
+function tickTides(){
+  paint(); if(!active||!T||view!=="tides"||!$("#th"))return; const c=tideCalc(),ev=e=>e?`<b>${e.v.toFixed(1)} ft</b> at ${fmtT(e.t)} <span class="mut">· in ${dur(e.t-c.now)}</span>`:"—";
+  const set=(id,h)=>{const e=$(id);if(e)e.innerHTML=h;};
+  set("#th",`${c.h.toFixed(1)}<small>ft</small>`);set("#tclock",fmtT(c.now));set("#tnh",ev(c.nextH));set("#tnl",ev(c.nextL));
+  const s=$("#ts");if(s){s.className="state "+(c.rising?"up":"down");s.textContent=c.rising?"▲ Rising":"▼ Falling";}
+  set("#tank",tankSVG(c.level)); drawTide(); header();
+}
+
+/* ===== station picker ===== */
+let STATIONS=null;
+const hav=(a,b,c,d)=>{const r=Math.PI/180,x=(c-a)*r,y=(d-b)*r,h=Math.sin(x/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin(y/2)**2;return 12742*Math.asin(Math.sqrt(h));};
+async function ensureStations(){
+  if(STATIONS)return STATIONS; $("#twnote").textContent="Loading station list…";
+  try{const j=await getJSON("https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=tidepredictions",20000);STATIONS=j.stations.map(s=>({id:s.id,name:s.name,state:s.state||"",lat:+s.lat,lng:+s.lng}));$("#twnote").textContent=STATIONS.length+" NOAA stations.";}
+  catch(e){STATIONS=[];$("#twnote").textContent="Couldn't load the station list ("+e.message+"). Check your connection.";}
+  return STATIONS;
+}
+function showRes(list){$("#twres").innerHTML=list.slice(0,30).map(s=>`<button data-id="${s.id}"><b style="font-weight:500">${esc(s.name)}</b><span>${esc(s.state)} · ${s.id}${s.d!=null?" · "+Math.round(s.d*0.621)+" mi":""}</span></button>`).join("")||'<p class="mut">No matches.</p>';}
+function pick(id){const s=STATIONS.find(x=>x.id===id);if(!s)return;cfg.station=s;saveCfg();$("#twmodal").classList.remove("open");T=W=M=WIND=null;render();refresh();}
+async function near(){const st=await ensureStations();if(!navigator.geolocation){$("#twnote").textContent="Location isn't available in this browser.";return;}
+  navigator.geolocation.getCurrentPosition(p=>{const l=st.map(s=>({...s,d:hav(p.coords.latitude,p.coords.longitude,s.lat,s.lng)})).sort((a,b)=>a.d-b.d);showRes(l);$("#twnote").textContent="Nearest stations first.";},()=>{$("#twnote").textContent="Location was blocked. Search by name instead.";},{timeout:10000});}
+document.addEventListener("click",async e=>{
+  if(e.target.closest("#twchg")){$("#twmodal").classList.add("open");$("#twq").value="";$("#twq").focus();const st=await ensureStations();showRes(st.filter(s=>/charleston|san francisco|monterey|miami|seattle|boston|new york/i.test(s.name)).slice(0,12));return;}
+  if(e.target.closest("#twclose")||e.target.id==="twmodal"){$("#twmodal").classList.remove("open");return;}
+  if(e.target.closest("#twnear")){near();return;}
+  const b=e.target.closest("#twres button[data-id]");if(b)pick(b.dataset.id);
+});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")$("#twmodal").classList.remove("open");});
+$("#twq").addEventListener("input",async e=>{const q=e.target.value.trim().toLowerCase();const st=await ensureStations();if(q.length<2){showRes([]);return;}showRes(st.filter(s=>(s.name+" "+s.state+" "+s.id).toLowerCase().includes(q)));});
+
+/* ===== live connection map (1.6 mission-control style) ===== */
+const SENS_DEF=[
+ {id:"8665494",key:"sullivans_is",name:"Sullivan's Is.",sub:"NOAA 8665494",kind:"noaa"},
+ {id:"8665530",key:"ft_sumter",name:"Fort Sumter",sub:"NOAA 8665530",kind:"noaa"},
+ {id:"folly_n",key:"folly_north",name:"Folly Beach N",sub:"model point",kind:"model",lat:32.68027,lng:-79.89026},
+ {id:"folly_s",key:"folly_south",name:"Folly Beach S",sub:"model point",kind:"model",lat:32.63959,lng:-79.96897},
+ {id:"lighthouse",key:"lighthouse",name:"Lighthouse",sub:"model point",kind:"model",lat:32.68537,lng:-79.88571}];
+const DEVACT={};let SENS={},SH={},EXT={github:null,cf:null},sensT=null,mapRaf=0,mapLast=0,linksT=0;
+async function pingHost(url){const t0=performance.now();try{const c=new AbortController(),t=setTimeout(()=>c.abort(),6000);await fetch(url+(url.includes("?")?"&":"?")+"_="+Date.now(),{mode:"no-cors",cache:"no-store",signal:c.signal});clearTimeout(t);return {ok:true,ms:Math.max(1,Math.round(performance.now()-t0))};}catch(e){return {ok:false,ms:null};}}
+async function loadSensors(){
+  const ext=Promise.all([pingHost("https://github.githubassets.com/favicons/favicon.png"),pingHost("https://1.1.1.1/cdn-cgi/trace")]).then(r=>{EXT.github=r[0];EXT.cf=r[1];});
+  await Promise.all(SENS_DEF.map(async d=>{
+    const t0=performance.now();
+    try{
+      let r;
+      if(d.kind==="noaa"){
+        const j=await getJSON(`https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?application=home-control&station=${d.id}&date=latest&product=wind&units=english&time_zone=gmt&format=json`,8000);
+        const x=(j.data||[])[0]; if(!x||x.s===""||x.s==null)throw new Error("no reading");
+        r={s:+x.s,g:(x.g===""||x.g==null)?null:+x.g,dir:+x.d,dr:x.dr};
+      }else{
+        const j=await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${d.lat}&longitude=${d.lng}&current=wind_speed_10m,wind_direction_10m,wind_gusts_10m&wind_speed_unit=kn`,8000);
+        const c=j.current; if(!c)throw new Error("no data");
+        r={s:+c.wind_speed_10m,g:+c.wind_gusts_10m,dir:+c.wind_direction_10m,dr:dirName(c.wind_direction_10m)};
+      }
+      SENS[d.id]={...r,ok:true,ms:Math.max(1,Math.round(performance.now()-t0)),ts:Date.now()};
+      (SH[d.id]=SH[d.id]||[]).push(r.s);if(SH[d.id].length>24)SH[d.id].shift();
+    }catch(e){SENS[d.id]={ok:false,ms:null,ts:Date.now(),err:String(e.message||e)};}
+  }));
+  await ext;
+}
+function ensureSens(){if(!sensT){loadSensors();sensT=setInterval(()=>{if(!document.hidden)loadSensors();},45000);}}
+function stopSens(){clearInterval(sensT);sensT=null;}
+function ensureMap(){if(!mapRaf)mapRaf=requestAnimationFrame(mapFrame);}
+
+const mapCol={ok:"#4fd9b4",warn:"#f2c14e",bad:"#ff5d5d",off:"#5d6b6f",na:"#8794a6"};
+const stWord={ok:"",warn:"SLOW",bad:"NO REPLY",off:"OFFLINE",na:"NO DATA"};
+const CH=108,GY=36,TOP=26,BLUE="91,184,255";
+function mapModel(w){
+  const d=SV.data,piOK=!!d&&!SV.err,hasLk=!!(d&&d.links),lk=(d&&d.links)||{},pr=d&&d.printer,n=d&&d.network,wf=n&&n.wifi,nar=w<760;
+  const C={},E=[];
+  const kt=v=>v&&v.ok?`${Math.round(v.s)}${v.g!=null&&v.g>v.s+1?"G"+Math.round(v.g):""} kt`:"—";
+  const act=x=>["REACHABLE","DELAY","PROBE"].includes(x.state),dnow=Date.now();
+  const devs=((n&&n.devices)||[]).filter(x=>!x.self&&!x.gateway).map((x,i)=>{const k=x.mac||x.ip,a=act(x),r=DEVACT[k]||(DEVACT[k]={on:a,since:a?dnow-i:0,last:a?dnow-i:0});if(a&&!r.on)r.since=dnow;r.on=a;if(a)r.last=dnow;return {x,i,a,r};})
+    .sort((p,q)=>(q.a-p.a)||(p.a?q.r.since-p.r.since:q.r.last-p.r.last)||p.i-q.i).map(o=>o.x);
+  const dvSpan=Math.max(nar?2:3,Math.ceil((36+devs.length*16+14+GY)/(CH+GY)));
+  const place=(id,col,row,span,o)=>{C[id]={id,col,row,span:span||1,...o};};
+  const L=nar?{s:[0,0],gh:[1,0],cf:[1,1],net:[1,2],rt:[1,3],pi:[1,4],pr:[1,5],ld:[1,6],wf:[1,7],ts:[0,2],dv:[0,3]}:{s:[0,1],gh:[1,0],cf:[1,1],net:[1,2],ts:[1,3],rt:[2,1],pi:[2,2],pr:[2,3],wf:[3,0],dv:[3,1],ld:[3,1+dvSpan]};
+  const wl=SENS_DEF.map((sd,i)=>{const v=SENS[sd.id];return {key:sd.key,st:v&&v.ok?(v.ms>2500?"warn":"ok"):v?"bad":"off",
+      main:v&&v.ok?kt(v):v?"no reading":"…",sub:(v&&v.ok?(v.dr||dirName(v.dir))+" "+Math.round(v.dir)+"° · ":"")+(sd.kind==="noaa"?"real sensor":"model point")+(v&&v.ok?" · "+v.ms+" ms":"")};});
+  const okN=wl.filter(x=>x.st==="ok"||x.st==="warn").length;
+  place("wind",...L.s,2,{title:"charleston_wind",head:okN+"/"+wl.length,st:okN===wl.length?"ok":okN?"warn":"bad",lines:wl,rows:[]});
+  SENS_DEF.forEach((sd,i)=>{const v=SENS[sd.id];E.push({k:"s"+i,a:"wind",b:"net",ay:24+i*38+14,ms:v&&v.ok?v.ms:null,st:v&&v.ok?"ok":v?"bad":"off",n:2});});
+  const host=location.hostname||"",onGH=/github\.io$/.test(host),onCF=/(pages|workers)\.dev$/.test(host),gh=EXT.github,cf=EXT.cf;
+  place("gh",...L.gh,1,{title:"github",st:gh?(gh.ok?"ok":"bad"):"off",rows:[["role","code + versions"],["version",VERSION],["serving",onGH?"this page":"not this page"],["ping",gh&&gh.ok?gh.ms+" ms":gh?"no reply":"…"]]});
+  place("cf",...L.cf,1,{title:"cloudflare",st:cf?(cf.ok?"ok":"bad"):"off",rows:[["role","page host"],["serving",onCF?"this page":"not yet"],["edge ping",cf&&cf.ok?cf.ms+" ms":cf?"no reply":"…"],["https",location.protocol==="https:"?"yes":"no"]]});
+  E.push({k:"deploy",a:"gh",b:"cf",ms:null,st:gh&&gh.ok&&cf&&cf.ok?"ok":"off",n:2});
+  E.push({k:"edge",a:"cf",b:"net",ms:cf&&cf.ok?cf.ms:null,st:cf?(cf.ok?"ok":"bad"):"off",n:2});
+  const spd=n&&n.speed&&n.speed.down_mbps!=null,inOK=lk.internet_ms!=null||spd;
+  const inSt=!piOK?"na":inOK?(lk.internet_ms>200?"warn":"ok"):hasLk?"bad":"na";
+  place("net",...L.net,1,{title:"internet",st:inSt,note:inSt==="na"&&piOK&&!hasLk?"update server-stats.py to v4":"",
+    rows:[["isp","WOW"],["down",spd?Math.round(n.speed.down_mbps)+" Mbps":"—"],["up",spd&&n.speed.up_mbps!=null?Math.round(n.speed.up_mbps)+" Mbps":"—"],["ping",lk.internet_ms!=null?lk.internet_ms+" ms":piOK?(hasLk?"no reply":"needs v4"):"—"]]});
+  let tsHost="—",tsHttps="—";try{const u=new URL(cfg.server);tsHost=u.hostname;tsHttps=u.protocol==="https:"?"https":"http";}catch(e){}
+  place("ts",...L.ts,1,{title:"tailscale",st:!cfg.server?"na":piOK?"ok":SV.err?"bad":"off",rows:[["node",(d&&d.host)||"—"],["address",tsHost.length>15?tsHost.slice(0,14)+"…":tsHost],["link",tsHttps],["state",!cfg.server?"not set":piOK?"reachable":SV.err?"unreachable":"—"]]});
+  E.push({k:"tun",a:"ts",b:"net",ms:null,st:piOK?"ok":"off",n:2});E.push({k:"tspi",a:"ts",b:"pi",ms:null,st:piOK?"ok":"off",n:2});
+  place("rt",...L.rt,1,{title:"wow_router",st:!piOK?"na":lk.gateway_ms==null&&hasLk?"warn":"ok",rows:[["model","DG4244"],["gateway",(n&&n.gateway)||"192.168.0.1"],["ping",lk.gateway_ms!=null?lk.gateway_ms+" ms":"—"],["clients",n&&n.devices?String(n.devices.filter(x=>!x.self&&!x.gateway).length):"—"]]});
+  E.push({k:"wan",a:"net",b:"rt",ms:lk.internet_ms??null,st:!piOK?"off":inSt==="bad"?"bad":inSt==="warn"?"warn":inOK?"ok":"off",n:4});
+  place("pi",...L.pi,1,{title:(d&&d.host)||"raspberry_pi",st:piOK?"ok":SV.err?"bad":"off",spark:SV.hist,rows:[["cpu",piOK?Math.round(d.cpu.usage)+"%":"—"],["temp",piOK&&d.cpu.temp_c!=null?Math.round(d.cpu.temp_c)+" °C":"—"],["mem",piOK&&d.mem.total?Math.round(d.mem.used/d.mem.total*100)+"%":"—"],["state",piOK?"online":SV.err?"no reply":"…"]]});
+  E.push({k:"lan",a:"rt",b:"pi",ms:lk.gateway_ms??null,st:!piOK?"bad":"ok",n:3});
+  const pf=pr&&pr.found;
+  const pOff=!!pr&&(!pf||pr.state==="disabled"),pSt=pf&&!pOff?"ok":pOff?"bad":d&&!pr?"na":"off";
+  place("pr",...L.pr,1,{title:"printer",st:pSt,note:pOff?"OFFLINE":"",rows:[["name",pf?String(pr.name).slice(0,14):"—"],["state",pf?pr.state:pr?"offline":"—"],["via",pf?String(pr.via||"usb").slice(0,12):"—"],["note",pf&&!pOff?"detected":pOff?"not detected":d?"needs v4":"—"]]});
+  E.push({k:"usb",a:"pi",b:"pr",ms:null,st:pSt==="ok"?"ok":pSt==="bad"?"bad":"off",n:2});
+  const sig=wf&&wf.signal_dbm,band=wf&&wf.freq_mhz?(wf.freq_mhz>5900?"6 GHz":wf.freq_mhz>4900?"5 GHz":"2.4 GHz"):"—";
+  place("wf",...L.wf,1,{title:"wifi",st:wf?"ok":piOK?"na":"off",rows:[["ssid",wf?String(wf.ssid||"—").slice(0,13):"—"],["band",band],["signal",sig!=null?sig+" dBm":"—"],["rate",wf&&wf.rx_mbps!=null?Math.round(wf.rx_mbps)+" Mbps":"—"]]});
+  E.push({k:"wifi",a:"rt",b:"wf",ms:null,st:wf?"ok":"off",n:2});
+    place("dv",...L.dv,dvSpan,{title:"devices",st:piOK?"ok":"off",head:devs.filter(act).length+" up",
+    rows:devs.map(x=>[String((cfg.names&&cfg.names[x.mac||x.ip])||x.name||x.ip||"device").slice(0,nar?10:15),act(x)?(x.ms!=null?x.ms+" ms":"awake"):"idle",act(x)?"":"dim"])});
+  E.push({k:"dev",a:"rt",b:"dv",ms:lk.gateway_ms??null,st:piOK?"ok":"off",n:Math.max(4,Math.min(14,devs.length||4)),amb:devs.filter(act).length});
+  place("ld",...L.ld,1,{title:"pi_load",st:piOK?"ok":"off",spark:SV.hist,rows:[["cpu",piOK?Math.round(d.cpu.usage)+"%":"—"],["mem",piOK&&d.mem.total?Math.round(d.mem.used/d.mem.total*100)+"%":"—"],["disk",piOK&&d.disks&&d.disks[0]?Math.round(d.disks[0].pct)+"%":"—"],["load",piOK&&d.cpu.load?String(d.cpu.load[0]):"—"]]});
+  E.push({k:"stat",a:"pi",b:"ld",ms:null,st:piOK?"ok":"off",n:1});
+  // geometry
+  const pad=10,cols=nar?2:4,gap=nar?Math.max(26,Math.min(44,w*.1)):Math.max(34,Math.min(70,w*.05)),cw=(w-pad*2-gap*(cols-1)-(nar?10:0))/cols;
+  let rowsN=0;
+  Object.values(C).forEach(c=>{c.x=pad+c.col*(cw+gap);c.y=TOP+c.row*(CH+GY);c.w=cw;c.h=c.span*CH+(c.span-1)*GY;rowsN=Math.max(rowsN,c.row+c.span);});
+  return {C,E,H:TOP+rowsN*(CH+GY)+4,nar,cw,gap};
+}
+function edgePath(M,e){
+  const A=M.C[e.a],B=M.C[e.b];if(!A||!B)return null;let p0,p1,c0,c1;
+  const midA=A.y+(e.ay!=null?e.ay:30),midB=B.y+(e.by!=null?e.by:30);
+  if(A.col===B.col){
+    if(Math.abs(A.row-B.row)<=Math.max(A.span,B.span)&&A.row!==B.row){const down=B.row>A.row,x=A.x+A.w/2;p0={x,y:down?A.y+A.h:A.y};p1={x,y:down?B.y:B.y+B.h};c0={x,y:(p0.y+p1.y)/2};c1=c0;}
+    else{const x=A.x+A.w;p0={x,y:midA};p1={x,y:midB};const b=Math.min(36,M.gap*.8);c0={x:x+b,y:p0.y};c1={x:x+b,y:p1.y};}
+  }else if(A.col<B.col){p0={x:A.x+A.w,y:midA};p1={x:B.x,y:midB};const dx=Math.max(24,(p1.x-p0.x)*.55);c0={x:p0.x+dx,y:p0.y};c1={x:p1.x-dx,y:p1.y};}
+  else{p0={x:A.x,y:midA};p1={x:B.x+B.w,y:midB};const dx=Math.max(24,(p0.x-p1.x)*.55);c0={x:p0.x-dx,y:p0.y};c1={x:p1.x+dx,y:p1.y};}
+  return {p0,p1,c0,c1,vert:A.col===B.col&&Math.abs(p0.x-p1.x)<1&&c0.x===p0.x};
+}
+function bz(P,t,off){const u=1-t,x=u*u*u*P.p0.x+3*u*u*t*P.c0.x+3*u*t*t*P.c1.x+t*t*t*P.p1.x,y=u*u*u*P.p0.y+3*u*u*t*P.c0.y+3*u*t*t*P.c1.y+t*t*t*P.p1.y;return {x:x+(P.vert?off:0),y:y+(P.vert?0:off)};}
+const PK=[],NEXT={},LBL={};
+function stepPackets(E,now,dt){
+  const keys=new Set(E.map(e=>e.k));
+  for(let i=PK.length-1;i>=0;i--)if(!keys.has(PK[i].k))PK.splice(i,1);
+  E.forEach(e=>{
+    if(e.st==="off")return;
+    if(NEXT[e.k]==null)NEXT[e.k]=now+Math.random()*3000;
+    if(now>=NEXT[e.k]){NEXT[e.k]=now+3400*(.8+Math.random()*.5);PK.push({k:e.k,t:0,dir:1,ping:true,ms:e.ms,bad:e.st==="bad",dur:Math.min(2.2,.7+(e.ms||60)/180),off:0});}
+    const rate=e.k==="dev"?Math.min(3,.4+e.amb*.35):e.n>2?1.4:.7;
+    if(e.st!=="bad"&&Math.random()<dt*rate)PK.push({k:e.k,t:0,dir:Math.random()<.5?1:-1,ping:false,dur:1.2+Math.random()*1.1,off:(Math.random()-.5)*(e.n*2.4)});
+  });
+  for(let i=PK.length-1;i>=0;i--){
+    const p=PK[i];p.t+=dt/p.dur;
+    if(p.t>=1){
+      if(p.ping&&p.dir===1){if(p.bad)LBL[p.k]={ms:null,bad:true,until:now+2500};else PK.push({k:p.k,t:0,dir:-1,ping:true,reply:true,ms:p.ms,dur:p.dur,off:0});}
+      if(p.reply)LBL[p.k]={ms:p.ms,until:now+2400};
+      PK.splice(i,1);
+    }
+  }
+}
+function rr(x,a,b,w,h,r){x.beginPath();if(x.roundRect)x.roundRect(a,b,w,h,r);else x.rect(a,b,w,h);}
+function fit(x,t,w){t=String(t);if(x.measureText(t).width<=w)return t;while(t.length>2&&x.measureText(t+"…").width>w)t=t.slice(0,-1);return t+"…";}
+function drawCard(x,c,now,nar){
+  const col=mapCol[c.st]||"#888",bad=c.st==="bad",fs=nar?9.5:10.5;
+  x.save();
+  rr(x,c.x,c.y,c.w,c.h,3);x.fillStyle="rgba(8,14,13,.96)";x.fill();
+  x.strokeStyle=bad?"#ff5d5d":"rgba(79,217,180,.32)";x.lineWidth=bad?1.4:1;x.stroke();
+  const g=x.createLinearGradient(c.x,0,c.x+c.w,0);g.addColorStop(0,"#1f5547");g.addColorStop(1,"#0f2b25");
+  rr(x,c.x+2,c.y+2,c.w-4,18,2);x.fillStyle=g;x.fill();
+  x.textBaseline="middle";x.font=`700 ${fs}px ui-monospace,Menlo,monospace`;x.textAlign="left";x.fillStyle="#eafff8";
+  const hw=c.w-34-(c.head?x.measureText(c.head).width+4:0);x.fillText(fit(x,c.title,hw),c.x+8,c.y+11.5);
+  if(c.head){x.textAlign="right";x.fillStyle="#7fd9c0";x.font=`${fs-1}px ui-monospace,monospace`;x.fillText(c.head,c.x+c.w-18,c.y+11.5);}
+  const pulse=c.st==="ok"?.55+.45*Math.sin(now/650+c.x):1;
+  x.beginPath();x.arc(c.x+c.w-9,c.y+11,3.2,0,7);x.fillStyle=col;x.globalAlpha=pulse;x.shadowColor=col;x.shadowBlur=c.st==="ok"?7:0;x.fill();x.shadowBlur=0;x.globalAlpha=1;
+  if(c.lines){c.lines.forEach((l,i)=>{const y0=c.y+24+i*38,lc=mapCol[l.st]||"#888";
+      if(i){x.fillStyle="rgba(79,217,180,.14)";x.fillRect(c.x+8,y0-2,c.w-16,1);}
+      x.beginPath();x.arc(c.x+14,y0+10,3,0,7);x.fillStyle=lc;x.fill();
+      x.textAlign="left";x.font=`700 ${fs}px ui-monospace,Menlo,monospace`;x.fillStyle="#e8f1ee";x.fillText(fit(x,l.key,c.w*.5),c.x+23,y0+10);
+      x.textAlign="right";x.fillStyle=lc==="#4fd9b4"?"#6ff0cc":lc;x.fillText(fit(x,l.main,c.w*.45),c.x+c.w-9,y0+10);
+      x.textAlign="left";x.font=`${fs-1.5}px ui-monospace,Menlo,monospace`;x.fillStyle="#6f948b";x.fillText(fit(x,l.sub,c.w-30),c.x+23,y0+25);});}
+  x.font=`${fs}px ui-monospace,Menlo,monospace`;
+  c.rows.forEach((r,i)=>{
+    const y=c.y+31+i*16;x.textAlign="left";x.fillStyle="#6f948b";x.fillText(fit(x,r[0],c.w*.42),c.x+9,y);
+    x.textAlign="right";x.fillStyle=r[2]==="dim"?"#566a66":"#e8f1ee";x.fillText(fit(x,r[1],c.w*.56),c.x+c.w-9,y);
+  });
+  if(c.spark){const s=c.spark.slice(-18),bw=Math.max(2,(c.w-20)/18-1.5),mx=Math.max(1,...s),base=c.y+c.h-6;
+    s.forEach((v,i)=>{const bh=Math.max(1.5,v/mx*14);x.fillStyle=i===s.length-1?"#6ff0cc":"#2a8f78";x.fillRect(c.x+10+i*(bw+1.5),base-bh,bw,bh);});}
+  else if(c.span===1){x.fillStyle="rgba(79,217,180,.25)";x.fillRect(c.x+8,c.y+c.h-7,c.w-16,1.5);}
+  if(c.note||stWord[c.st]&&c.st!=="ok"){x.textAlign="right";x.font=`700 ${fs-1.5}px ui-monospace,monospace`;x.fillStyle=col;x.fillText(c.note||stWord[c.st],c.x+c.w-8,c.y+c.h-(c.spark?9:10));}
+  x.restore();
+}
+function drawMap(c,now,dt,M){
+  const dpr=Math.min(devicePixelRatio||1,2),w=c.clientWidth;if(!w)return;
+  const h=M.H;if(c.style.height!==h+"px")c.style.height=h+"px";
+  if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);}
+  const x=c.getContext("2d");x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,w,h);
+  x.strokeStyle="rgba(255,255,255,.03)";x.lineWidth=1;for(let i=0;i<=w;i+=32){x.beginPath();x.moveTo(i,0);x.lineTo(i,h);x.stroke();}for(let j=0;j<=h;j+=32){x.beginPath();x.moveTo(0,j);x.lineTo(w,j);x.stroke();}
+  x.font="9.5px ui-monospace,monospace";x.textBaseline="alphabetic";x.fillStyle="rgba(79,217,180,.5)";x.textAlign="left";
+  const lab=M.nar?["WIND · TAILNET","CLOUD · HOME"]:["CHARLESTON WIND","CLOUD","HOME","NETWORK"];
+  lab.forEach((t,i)=>x.fillText(t,10+i*(M.cw+M.gap),15));
+  const paths={};
+  M.E.forEach(e=>{
+    const P=edgePath(M,e);if(!P)return;paths[e.k]=P;
+    const col=e.st==="bad"?"#ff5d5d":e.st==="warn"?"#f2c14e":"rgba(79,217,180,1)";
+    x.setLineDash(e.st==="off"||e.st==="bad"?[4,5]:[]);x.lineWidth=1.2;
+    for(let i=0;i<e.n;i++){
+      const off=(i-(e.n-1)/2)*2.6,hot=i%4===1&&e.st!=="off";
+      x.beginPath();
+      const o=(P.vert?{x:off,y:0}:{x:0,y:off});
+      x.moveTo(P.p0.x+o.x,P.p0.y+o.y);x.bezierCurveTo(P.c0.x+o.x,P.c0.y+o.y,P.c1.x+o.x,P.c1.y+o.y,P.p1.x+o.x,P.p1.y+o.y);
+      x.strokeStyle=e.st==="bad"||e.st==="warn"?col:hot?"rgba(140,245,215,.95)":col;x.globalAlpha=e.st==="off"?.2:hot?.9:.42;x.stroke();
+    }
+    x.setLineDash([]);x.globalAlpha=1;
+  });
+  PK.forEach(p=>{
+    const P=paths[p.k],e=M.E.find(q=>q.k===p.k);if(!P||!e)return;
+    const t=p.dir===1?p.t:1-p.t,pt=bz(P,t,p.off||0),col=p.reply?"#ffffff":e.st==="warn"?"#f2c14e":"#6ff0cc";
+    if(p.ping){const g=x.createRadialGradient(pt.x,pt.y,0,pt.x,pt.y,12);g.addColorStop(0,col);g.addColorStop(1,"rgba(79,217,180,0)");x.globalAlpha=.9;x.fillStyle=g;x.beginPath();x.arc(pt.x,pt.y,12,0,7);x.fill();x.globalAlpha=1;x.fillStyle=col;x.beginPath();x.arc(pt.x,pt.y,2.8,0,7);x.fill();}
+    else{x.globalAlpha=.8;x.fillStyle=col;x.beginPath();x.arc(pt.x,pt.y,1.7,0,7);x.fill();x.globalAlpha=1;}
+  });
+  Object.values(M.C).forEach(c=>drawCard(x,c,now,M.nar));
+  M.E.forEach(e=>{
+    const L=LBL[e.k],P=paths[e.k];if(!L||L.until<=now||!P)return;
+    const m=bz(P,.5,0),t=L.bad?"no reply":(L.ms!=null?L.ms+" ms":"ok");x.font="10px ui-monospace,monospace";x.textAlign="center";x.textBaseline="middle";
+    const tw=x.measureText(t).width+10;rr(x,m.x-tw/2,m.y-8,tw,16,2);x.fillStyle="rgba(8,16,15,.95)";x.fill();x.strokeStyle=L.bad?"#ff5d5d":"rgba(79,217,180,.7)";x.lineWidth=1;x.stroke();x.fillStyle=L.bad?"#ff8a8a":"#d9fff4";x.fillText(t,m.x,m.y+.5);x.textBaseline="alphabetic";
+  });
+}
+function mapLinksHTML(){
+  const d=SV.data,lk=(d&&d.links)||{},pr=d&&d.printer,rows=[];
+  const row=(a,b,ms,st,note)=>`<div style="display:grid;grid-template-columns:9px 1fr 70px;gap:10px;align-items:baseline;padding:7px 0;border-top:1px solid var(--line);font-size:13px"><i style="width:8px;height:8px;border-radius:50%;background:${mapCol[st]};align-self:center"></i><span><b>${a}</b> <span class="mut">→</span> <b>${b}</b> <span class="mut" style="font-size:12px">${note||""}</span></span><span style="text-align:right;font-family:var(--mono);color:${mapCol[st]}">${ms!=null?ms+" ms":st==="ok"?"ok":st==="na"?"no data":st==="bad"?"no reply":"—"}</span></div>`;
+  const piOK=!!d&&!SV.err,hasLk=!!(d&&d.links);
+  rows.push(row("Pi","Router",lk.gateway_ms??null,!piOK?"bad":hasLk?"ok":"na",!piOK?"· Pi not answering":hasLk?"":"· Pi script is old, update to v4"));
+  rows.push(row("Pi","Internet",lk.internet_ms??null,!piOK?"na":hasLk?(lk.internet_ms==null?"bad":"ok"):"na",!hasLk&&piOK?"· grey means the Pi script is old, not that the internet is down":"· measured from the Pi"));
+  rows.push(row("Pi","Printer",null,pr&&pr.found?"ok":pr?"bad":"off",pr&&pr.found?"· "+esc(pr.name)+" ("+esc(pr.state)+")":d&&!pr?"· update server-stats.py to v4":"· printer offline (not detected on the Pi)"));
+  const gh=EXT.github,cf=EXT.cf;
+  rows.push(row("This browser","GitHub",gh&&gh.ok?gh.ms:null,gh?(gh.ok?"ok":"bad"):"off","· where the code and versions live"));
+  rows.push(row("This browser","Cloudflare",cf&&cf.ok?cf.ms:null,cf?(cf.ok?"ok":"bad"):"off","· where the page can be hosted"));
+  SENS_DEF.forEach(s=>{const v=SENS[s.id];rows.push(row("Internet",esc(s.name),v&&v.ok?v.ms:null,v&&v.ok?"ok":v?"bad":"off",v&&v.ok?`· ${Math.round(v.s)} kt ${v.dr||dirName(v.dir)} · ${s.sub}`:v?"· "+esc(v.err||"no reading"):"· loading"));});
+  return `<h3>Link details <em>latest pings</em></h3>${rows.join("")}<p class="note"><b>Colors:</b> green is a good reply, amber is slow, <span style="color:var(--bad)">red is a real failed ping</span>, grey is "no data yet". Pi pings are measured by the Pi; sensor, GitHub and Cloudflare times are how long this browser took. The five wind spots match your Wind Watch: two real NOAA sensors and three model points that use the nearest sensor.</p>`;
+}
+function mapPanelsHTML(){
+  const d=SV.data,ev=(d&&d.events)||[],ok=SENS_DEF.filter(s=>SENS[s.id]&&SENS[s.id].ok).length,dv=((d&&d.network&&d.network.devices)||[]).filter(x=>!x.self&&!x.gateway&&["REACHABLE","DELAY","PROBE"].includes(x.state)).length;
+  const log=ev.slice(0,5).map(e=>`<div style="display:grid;grid-template-columns:44px 1fr;gap:8px;padding:3px 0"><span style="color:#6f948b">${new Date(e.ts*1000).toTimeString().slice(0,5)}</span><span style="color:#e8f1ee">${esc(e.msg.length>64?e.msg.slice(0,62)+"…":e.msg)}</span></div>`).join("")||'<div style="color:#6f948b;padding:3px 0">no events yet</div>';
+  const mx=Math.max(1,...SENS_DEF.map(s=>SENS[s.id]&&SENS[s.id].ok?SENS[s.id].s:0));
+  const dis=SENS_DEF.map(s=>{const v=SENS[s.id],p=v&&v.ok?Math.max(4,v.s/mx*100):0;return `<div style="display:grid;grid-template-columns:92px 1fr 40px;gap:8px;align-items:center;padding:3px 0"><span style="color:#6f948b">${s.key}</span><span style="height:6px;background:rgba(255,255,255,.06)"><i style="display:block;height:100%;width:${p}%;background:#4fd9b4"></i></span><span style="color:#e8f1ee;text-align:right">${v&&v.ok?"done":v?"fail":"wait"}</span></div>`;}).join("");
+  const box=(t,b)=>`<div style="background:rgba(8,14,13,.96);border:1px solid rgba(79,217,180,.25);padding:10px 12px;min-width:0"><div style="font-size:10px;letter-spacing:1.5px;color:#7fd9c0;margin-bottom:6px">${t}</div>${b}</div>`;
+  return `<div class="mpan">${box("RUN LOG",log)}${box("DISPATCH",dis)}${box("OUTPUT / ONLINE",`<div style="font-size:40px;font-weight:600;color:#fff;line-height:1.1">${dv}</div><div style="color:#6f948b">devices awake · ${ok} of ${SENS_DEF.length} wind spots reporting</div>`)}</div>`;
+}
+function mapFrame(ts){
+  const cs=document.querySelectorAll("canvas[data-map]");
+  if(!cs.length){mapRaf=0;return;}
+  mapRaf=requestAnimationFrame(mapFrame);
+  if(document.hidden)return;
+  const dt=Math.min(.1,(ts-(mapLast||ts))/1000);mapLast=ts;
+  const m0=mapModel(1000);stepPackets(m0.E,ts,dt);
+  cs.forEach(c=>{const w=c.clientWidth;if(w)drawMap(c,ts,dt,mapModel(w));});
+  if(ts-linksT>1000){linksT=ts;const e=document.getElementById("maplinks");if(e)e.innerHTML=mapLinksHTML();const p=document.getElementById("mappan");if(p)p.innerHTML=mapPanelsHTML();}
+}
+function vMap(){return `<div class="tgrid"><div class="card s12"><h3>Live connections <em>pings between everything</em></h3><canvas class="mapc" data-map></canvas><div id="mappan" style="margin-top:12px">${mapPanelsHTML()}</div></div><div class="card s12" id="maplinks"></div></div>`;}
+
+/* ===== boot ===== */
+async function refresh(){
+  await loadWeather();          // first: gives the station's UTC offset
+  await Promise.all([loadTides(),loadWind()]);
+  render(); paint();
+}
+window.addEventListener("resize",()=>{if(!active)return;drawTide();drawWind();spark($("#cspark"),SV.hist);sparkMulti($("#nspark"),[{d:SV.nrx,c:"#4fd9b4"},{d:SV.ntx,c:"#f2c14e"}]);});
+setInterval(tickTides,30000);
+setInterval(()=>{if(loaded&&(active||glanceOn))refresh();},15*MIN);
+window.TW={html,mount,deactivate,glance};
+
+})();
+</script>
+<script>
+"use strict";
+/* =====================================================================
+   HOME CONTROL v2  — single-file smart home dashboard + tides, weather, server and network
+   ---------------------------------------------------------------------
+   DEMO MODE: every device below is simulated.
+   To connect real hardware, replace driver.send() / driver.camSrc()
+   with calls to your bridge (Home Assistant, Hue, Kasa, Wyze Bridge…).
+   The rest of the UI doesn't need to change.
+   ===================================================================== */
+const VERSION = "1.16";
+const OWNER = "Guest";            // greeting name — change freely
+
+/* ---------- devices ---------- */
+const ROOMS = [
+  {id:"living",  name:"Living room", floor:"Ground", hero:"radial-gradient(120% 100% at 20% 0%,#6b4a2a,transparent 60%),linear-gradient(135deg,#2a2018,#101614)"},
+  {id:"kitchen", name:"Kitchen",     floor:"Ground", hero:"radial-gradient(120% 100% at 80% 0%,#2f5a52,transparent 60%),linear-gradient(135deg,#17261f,#0d1412)"},
+  {id:"bedroom", name:"Bedroom",     floor:"Upstairs", hero:"radial-gradient(120% 100% at 30% 0%,#3b3a68,transparent 60%),linear-gradient(135deg,#171a2c,#0d1012)"},
+  {id:"office",  name:"Office",      floor:"Upstairs", hero:"radial-gradient(120% 100% at 70% 0%,#2b5870,transparent 60%),linear-gradient(135deg,#142029,#0c1214)"},
+  {id:"outside", name:"Outside",     floor:"Exterior", hero:"radial-gradient(120% 100% at 50% 0%,#37503a,transparent 60%),linear-gradient(135deg,#142018,#0b1210)"}
+];
+/* lights: on, bri 0-100, temp warm|soft|day, w = max watts. plugs: base = typical watts, cycle = on/off duty (heater) */
+const DEFAULTS = [
+  {id:"l1",type:"light",room:"living",name:"Arc floor lamp",on:true,bri:72,temp:"warm",w:9},
+  {id:"l2",type:"light",room:"living",name:"Ceiling spots",on:true,bri:55,temp:"soft",w:24},
+  {id:"p1",type:"plug",room:"living",name:"TV & soundbar",on:true,base:84},
+  {id:"p2",type:"plug",room:"living",name:"Tree lights",on:true,base:18},
+  {id:"l3",type:"light",room:"kitchen",name:"Under-cabinet strip",on:true,bri:80,temp:"day",w:14},
+  {id:"l4",type:"light",room:"kitchen",name:"Pendant",on:false,bri:60,temp:"warm",w:10},
+  {id:"p3",type:"plug",room:"kitchen",name:"Espresso machine",on:false,base:22},
+  {id:"l5",type:"light",room:"bedroom",name:"Bedside lamp",on:false,bri:35,temp:"warm",w:7},
+  {id:"l6",type:"light",room:"bedroom",name:"Ceiling light",on:false,bri:70,temp:"soft",w:18},
+  {id:"p4",type:"plug",room:"bedroom",name:"Fan",on:false,base:38},
+  {id:"l7",type:"light",room:"office",name:"Desk lamp",on:true,bri:90,temp:"day",w:8},
+  {id:"l8",type:"light",room:"office",name:"Monitor light bar",on:true,bri:50,temp:"soft",w:6},
+  {id:"p5",type:"plug",room:"office",name:"Workstation",on:true,base:140},
+  {id:"p6",type:"plug",room:"office",name:"Space heater",on:false,base:1500,cycle:true},
+  {id:"l9",type:"light",room:"outside",name:"Porch light",on:true,bri:100,temp:"warm",w:9},
+  {id:"l10",type:"light",room:"outside",name:"Garden string lights",on:false,bri:65,temp:"warm",w:12}
+];
+const CAMS = {
+  front:  {id:"front",  name:"Front door", room:"outside", online:true,  kind:"door",  sky:["#0b1620","#16293a"], ground:["#1b2a22","#0e1712"], off:0},
+  drive:  {id:"drive",  name:"Driveway",   room:"outside", online:true,  kind:"drive", sky:["#10131f","#232a42"], ground:["#262a2e","#121416"], off:3.5},
+  yard:   {id:"yard",   name:"Backyard",   room:"outside", online:true,  kind:"yard",  sky:["#0a1713","#18332b"], ground:["#173023","#0b1610"], off:7},
+  garage: {id:"garage", name:"Garage",     room:"outside", online:false, kind:"door",  sky:["#111","#222"], ground:["#222","#111"], off:0}
+};
+const SCENES = [
+  {id:"morning", name:"Good morning", desc:"Kitchen & living up, espresso on", short:"Morning", icon:"sun",
+   apply(){ lights(d=>d.room==="kitchen"||d.room==="living",{on:true,bri:75,temp:"warm"}); lights(d=>d.room==="bedroom"||d.room==="outside",{on:false}); plugs(d=>d.id==="p3",{on:true}); }},
+  {id:"focus", name:"Deep focus", desc:"Office bright, workstation on", short:"Focus", icon:"bolt",
+   apply(){ lights(d=>d.room==="office",{on:true,bri:100,temp:"day"}); lights(d=>d.room==="living",{on:false}); plugs(d=>d.id==="p5",{on:true}); }},
+  {id:"dinner", name:"Dinner", desc:"Warm kitchen, dim living room", short:"Dinner", icon:"bulb",
+   apply(){ lights(d=>d.room==="kitchen",{on:true,bri:80,temp:"soft"}); lights(d=>d.room==="living",{on:true,bri:35,temp:"warm"}); }},
+  {id:"movie", name:"Movie night", desc:"Living room low, TV on", short:"Movie", icon:"cam",
+   apply(){ lights(d=>d.room==="living",{on:true,bri:12,temp:"warm"}); lights(d=>d.room!=="living",{on:false}); plugs(d=>d.id==="p1",{on:true}); }},
+  {id:"away", name:"Away", desc:"Everything off, porch stays on", short:"Away", icon:"home",
+   apply(){ lights(d=>true,{on:false}); lights(d=>d.id==="l9",{on:true,bri:100}); plugs(d=>d.id!=="p2",{on:false}); }},
+  {id:"out", name:"Lights out", desc:"All lights off for the night", short:"Night", icon:"moon",
+   apply(){ lights(d=>true,{on:false}); plugs(d=>d.id==="p6"||d.id==="p3",{on:false}); }}
+];
+const TEMPS = {warm:{c:"#ffb86b",n:"Warm"}, soft:{c:"#ffe2a8",n:"Soft"}, day:{c:"#cfe8ff",n:"Day"}};
+
+/* ---------- driver (swap this for real hardware) ---------- */
+const driver = {
+  async send(dev, patch){ /* e.g. await fetch(BRIDGE+"/devices/"+dev.id,{method:"POST",body:JSON.stringify(patch)}) */ Object.assign(dev,patch); return true; },
+  camSrc(cam){ return null; /* return an HLS / MJPEG / snapshot URL from your bridge to replace the simulated feed */ }
+};
+
+/* ---------- state ---------- */
+const KEY = "homectl-v1";   // unchanged so your saved lights/plugs carry over
+let devices = DEFAULTS.map(d=>({...d, watts:0}));
+let ui = {room:"living", scene:null};
+try{
+  const s = JSON.parse(localStorage.getItem(KEY)||"null");
+  if(s){ s.devices?.forEach(x=>{const d=devices.find(y=>y.id===x.id); if(d) Object.assign(d,{on:x.on,bri:x.bri??d.bri,temp:x.temp??d.temp});}); ui={...ui,...s.ui}; }
+}catch(e){}
+function save(){ try{ localStorage.setItem(KEY,JSON.stringify({devices:devices.map(({id,on,bri,temp})=>({id,on,bri,temp})),ui})); }catch(e){} }
+
+const lights = (f,p)=>devices.filter(d=>d.type==="light"&&f(d)).forEach(d=>driver.send(d,p));
+const plugs  = (f,p)=>devices.filter(d=>d.type==="plug"&&f(d)).forEach(d=>driver.send(d,p));
+const dev = id=>devices.find(d=>d.id===id);
+const roomOf = id=>ROOMS.find(r=>r.id===id);
+
+/* ---------- helpers ---------- */
+const $ = (s,r=document)=>r.querySelector(s);
+const $$ = (s,r=document)=>[...r.querySelectorAll(s)];
+const pad = n=>String(n).padStart(2,"0");
+const hhmmss = (d=new Date())=>pad(d.getHours())+":"+pad(d.getMinutes())+":"+pad(d.getSeconds());
+const esc = s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const I = {
+  bulb:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+  plug:'<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0V8zM12 17v4"/>',
+  cam:'<path d="M3 7h12a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H3zM17 11l4-3v8l-4-3"/>',
+  home:'<path d="M3 11l9-8 9 8M5 10v10h14V10"/>',
+  rooms:'<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/>',
+  data:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>',
+  moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+  bolt:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+  lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  x:'<path d="M6 6l12 12M18 6L6 18"/>',
+  wave:'<path d="M2 9c2.5-3 5-3 7.5 0s5 3 7.5 0 3-2 5-1M2 15c2.5-3 5-3 7.5 0s5 3 7.5 0 3-2 5-1"/>',
+  server:'<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/>'
+};
+const ic = n=>`<svg class="i" viewBox="0 0 24 24">${I[n]}</svg>`;
+function toast(t){ const e=$("#toast"); e.textContent=t; e.classList.add("show"); clearTimeout(toast.t); toast.t=setTimeout(()=>e.classList.remove("show"),1800); }
+
+/* ---------- event log ---------- */
+const LOG = [];
+function log(kind,msg,cls=""){ LOG.push({t:hhmmss(),kind,msg,cls}); if(LOG.length>60) LOG.shift(); ui.logDirty=true; }
+function logHTML(n){ return LOG.slice(-n).map(l=>`<div><span class="t">${l.t}</span>  <span class="${l.cls||"k"}">${esc(l.kind)}</span>  ${esc(l.msg)}</div>`).join(""); }
+["boot  home-control "+VERSION+" demo driver loaded","net   bridge: simulated · latency 12ms","scan  "+devices.length+" devices · "+Object.keys(CAMS).length+" cameras"].forEach(m=>{const [k,...r]=m.split("  "); log(k.trim(),r.join(" ").trim());});
+log("warn","garage cam: no signal","w");
+
+/* ---------- power sim ---------- */
+const HIST = Array.from({length:90},()=>0);
+let kwh = 3.18, startTs = Date.now(), tickN = 0;
+function wattsOf(d){
+  if(!d.on) return 0;
+  if(d.type==="light") return d.w*d.bri/100*(1+(Math.random()-.5)*.02);
+  if(d.cycle) return (tickN%24<12) ? d.base*(1+(Math.random()-.5)*.03) : 4;
+  return d.base*(1+(Math.random()-.5)*.08);
+}
+function stepPower(){
+  tickN++;
+  devices.forEach(d=>d.watts=wattsOf(d));
+  const tot = totalW(); HIST.push(tot); HIST.shift(); kwh += tot*1.5/3600000;
+}
+const totalW = ()=>devices.reduce((a,d)=>a+d.watts,0);
+for(let i=0;i<90;i++){ stepPower(); }
+
+/* ---------- navigation ---------- */
+const VIEWS = {overview:{t:"Overview"}, rooms:{t:"Rooms"}, cameras:{t:"Cameras"}, tides:{t:"Tides",tw:1,nav:"tides"}, weather:{t:"Weather",tw:1,nav:"tides"}, data:{t:"Data"}};
+const NAV = [["overview","Home","home"],["rooms","Rooms","rooms"],["cameras","Cameras","cam"],["tides","Outdoors","wave"],["data","Data","data"]];
+let current = "overview";
+function buildNav(){
+  $("#nav").innerHTML = `<div class="brand"><div class="logo">${ic("home")}</div><div><b>Home Control</b><small>Design demo</small></div></div>`+
+    NAV.map(([k,t,i])=>`<a href="#${k}" data-v="${k}" aria-label="${t}">${ic(i)}<span>${t}</span></a>`).join("")+
+    `<div class="sp"></div><div class="ver">build <b>${VERSION}</b></div>`;
+}
+function route(){
+  const h = location.hash.slice(1);
+  current = VIEWS[h] ? h : "overview";
+  $$("#nav a").forEach(a=>a.classList.toggle("on",a.dataset.v===(VIEWS[current].nav||current)));
+  $("#title").textContent = VIEWS[current].t;
+  render(true);
+  window.scrollTo(0,0);
+}
+
+/* ---------- view builders ---------- */
+function counts(){
+  const L=devices.filter(d=>d.type==="light"), P=devices.filter(d=>d.type==="plug");
+  return {lon:L.filter(d=>d.on).length, L:L.length, pon:P.filter(d=>d.on).length, P:P.length, on:devices.filter(d=>d.on).length, all:devices.length,
+          cams:Object.values(CAMS).filter(c=>c.online).length, camAll:Object.keys(CAMS).length};
+}
+function uptime(){ const s=Math.floor((Date.now()-startTs)/1000); return pad(Math.floor(s/60))+":"+pad(s%60); }
+
+function strip(){
+  const c=counts();
+  return `<div class="strip">
+    <div class="stat"><small>Devices on</small><b data-k="on">${c.on}<span>/${c.all}</span></b></div>
+    <div class="stat"><small>Cameras</small><b data-k="cams">${c.cams}<span>/${c.camAll}</span></b></div>
+    <div class="stat"><small>Session</small><b data-k="up">${uptime()}</b></div>
+  </div>`;
+}
+function greet(){ const h=new Date().getHours(); return h<5?"Late night":h<12?"Good morning":h<17?"Good afternoon":"Good evening"; }
+
+function sceneTiles(){
+  return `<div class="scenes">`+SCENES.map(s=>`<button class="scene ${ui.scene===s.id?"on":""}" data-act="scene" data-id="${s.id}"><span class="ic">${ic(s.icon)}</span><span><b>${s.name}</b><small>${s.desc}</small></span></button>`).join("")+`</div>`;
+}
+function ringHTML(){
+  const c=counts(), R=52, C=2*Math.PI*R, pct=c.on/c.all;
+  return `<div class="ringwrap"><div class="ring"><svg viewBox="0 0 128 128"><circle cx="64" cy="64" r="${R}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="10"/><circle data-k="ring" cx="64" cy="64" r="${R}" fill="none" stroke="var(--acc)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-pct)}" style="transition:stroke-dashoffset .6s"/></svg><div class="c"><b data-k="ringpct">${Math.round(pct*100)}%</b><small>active</small></div></div>
+  <div class="legend"><div><i style="background:var(--acc)"></i><span data-k="lg1">${c.lon} of ${c.L} lights on</span></div><div><i style="background:var(--amber)"></i><span data-k="lg2">${c.pon} of ${c.P} plugs on</span></div><div><i style="background:var(--dim)"></i><span>${c.cams} of ${c.camAll} cameras online</span></div></div></div>`;
+}
+function vOverview(){
+  const c=counts();
+  return `<div class="grid g12">
+    <div class="card s8 hello">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px"><span class="sub" id="sub2" style="margin:0"></span><span class="sp" style="flex:1"></span><span class="pill demo" title="Using simulated devices"><span class="d"></span>DEMO MODE</span><button class="btn" data-act="alloff">All lights off</button></div>
+      <h2>${greet()}, ${esc(OWNER)}</h2>
+      <p>${c.lon} lights and ${c.pon} plugs are on right now. Pick a scene to change everything at once.</p>
+      <div class="chips"><span class="chip ok">${ic("lock")} Front door locked</span><span class="chip">${c.on} devices on</span><span class="chip">Design demo · lights, plugs &amp; cameras are simulated</span><span class="chip">${c.cams} cameras live</span></div>
+      <div style="font-size:11px;letter-spacing:1px;color:var(--dim);margin-bottom:8px;text-transform:uppercase">Scenes</div>
+      ${sceneTiles()}
+      <div style="margin-top:16px">${strip()}</div>
+    </div>
+    <div class="card s4 glbig wxs4" id="gl-wx"></div>
+    <div class="card s12 glbig"><div class="tthin"><div id="gl-tide"></div><div id="gl-tchart"></div></div></div>
+    <div class="card s12"><div class="actrow"><div><h3>Activity <em>live</em></h3>${ringHTML()}</div>
+</div></div>
+    <div class="card s12"><h3>Cameras <em><a href="#cameras" style="color:var(--acc);text-decoration:none">view all →</a></em></h3>
+      <div class="camgrid" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:14px">${Object.keys(CAMS).map(id=>camTile(id,true)).join("")}</div></div>
+    <div class="card s12"><h3>Rooms</h3><div class="tabs" style="margin:0">${ROOMS.map(r=>{const ds=devices.filter(d=>d.room===r.id);return `<a class="tab" href="#rooms" data-act="room" data-id="${r.id}">${r.name}<em>${ds.filter(d=>d.on).length}/${ds.length}</em></a>`}).join("")}</div></div>
+    <div class="card s12"><h3>Event log <em>live</em></h3><div class="term" data-log="6" style="--h:150px">${logHTML(6)}</div></div>
+  </div>`;
+}
+
+function lightCard(d){
+  const t=TEMPS[d.temp];
+  return `<div class="dev ${d.on?"on":""}" style="--g:${t.c}" data-dev="${d.id}">
+    <div class="hd"><span class="ico">${ic("bulb")}</span><div class="nm"><b>${esc(d.name)}</b><small data-lbl="${d.id}">${d.on?d.bri+"% · "+t.n:"Off"}</small></div>
+    <button class="sw" role="switch" aria-checked="${d.on}" aria-label="${esc(d.name)} power" data-act="tog" data-id="${d.id}"></button></div>
+    <div class="rng"><input type="range" min="1" max="100" value="${d.bri}" ${d.on?"":"disabled"} aria-label="${esc(d.name)} brightness" data-act="bri" data-id="${d.id}" style="--v:${d.bri}%"><span data-pct="${d.id}">${d.bri}%</span></div>
+    <div class="presets">${Object.entries(TEMPS).map(([k,v])=>`<button class="${d.temp===k?"on":""}" style="--g:${v.c}" data-act="temp" data-id="${d.id}" data-t="${k}">${v.n}</button>`).join("")}</div>
+  </div>`;
+}
+function plugCard(d){
+  const pct=Math.min(100,d.watts/(d.base*1.1||1)*100);
+  return `<div class="dev ${d.on?"on":""}" style="--g:#f2c14e" data-dev="${d.id}">
+    <div class="hd"><span class="ico">${ic("plug")}</span><div class="nm"><b>${esc(d.name)}</b><small>${d.cycle?"thermostat cycling":"smart plug"}</small></div>
+    <button class="sw" role="switch" aria-checked="${d.on}" aria-label="${esc(d.name)} power" data-act="tog" data-id="${d.id}"></button></div>
+  </div>`;
+}
+const CAMKEY="hc-cam";
+function camCfg(){let c={};try{c=JSON.parse(localStorage.getItem(CAMKEY)||"{}");}catch(e){}return {mode:c.mode||(location.protocol==="https:"?"pi":"direct"),url:c.url||"http://wyze1.local/x/mjpeg.cgi"};}
+function camSrc(){
+  const c=camCfg();
+  if(c.mode!=="pi")return c.url;
+  let s={};try{s=JSON.parse(localStorage.getItem("tidewx")||"{}");}catch(e){}
+  const b=((s.server||(s.serverCleared?"":""))+"").replace(/\/+$/,"").replace(/\/stats.*$/,"");
+  return b?b+"/cam"+(s.token?"?t="+encodeURIComponent(s.token):""):"";
+}
+function realImg(){const u=camSrc();return u?`<img class="cam" alt="Live camera" src="${u}" onerror="this.outerHTML='<div class=&quot;nosig&quot;>NO SIGNAL<br>check the camera address in Camera settings (Cameras page)</div>'">`:'<div class="nosig">NO SIGNAL<br>set the camera address in Camera settings (Cameras page)</div>';}
+function camTile(id,big){
+  const c=CAMS[id];
+  if(c.real)return `<button class="camtile" data-act="cam" data-id="${id}" aria-label="Open ${c.name}">${realImg()}<span class="lb">${c.name}<small>LIVE · real camera</small></span></button>`;
+  return `<button class="camtile" data-act="cam" data-id="${id}" aria-label="Open ${c.name} camera"><canvas class="cam" data-cam="${id}" width="${big?640:320}" height="${big?360:180}"></canvas>
+    <span class="lb">${c.name}<small>${c.online?"LIVE · 1080p":"OFFLINE"}</small></span>
+    <span class="st pill" style="padding:3px 9px;font-size:11px;background:rgba(0,0,0,.5);${big?"display:none":""}"><span class="d" style="${c.online?"":"background:var(--bad);box-shadow:0 0 8px var(--bad)"}"></span>${c.online?"Online":"No signal"}</span></button>`;
+}
+function vRooms(){
+  const r=roomOf(ui.room)||ROOMS[0], ds=devices.filter(d=>d.room===r.id);
+  const L=ds.filter(d=>d.type==="light"), P=ds.filter(d=>d.type==="plug"), cams=Object.values(CAMS).filter(c=>c.room===r.id);
+  const w=ds.reduce((a,d)=>a+d.watts,0);
+  return `<div class="tabs" role="tablist">${ROOMS.map(x=>{const n=devices.filter(d=>d.room===x.id&&d.on).length;return `<button class="tab ${x.id===r.id?"on":""}" role="tab" data-act="room" data-id="${x.id}">${x.name}<em>${n}</em></button>`}).join("")}</div>
+  <div class="hero" style="--hero:${r.hero}"><div><h2>${r.name}</h2><p>${r.floor} · ${L.filter(d=>d.on).length} of ${L.length} lights on</p></div>
+    <div class="act"><button class="btn" data-act="roomoff" data-id="${r.id}">All off</button><button class="btn pri" data-act="roomon" data-id="${r.id}">All on</button></div></div>
+  ${L.length?`<div class="sec">Lights</div><div class="cards">${L.map(lightCard).join("")}</div>`:""}
+  ${P.length?`<div class="sec">Plugs</div><div class="cards">${P.map(plugCard).join("")}</div>`:""}
+  ${cams.length?`<div class="sec">Cameras</div><div class="camgrid">${cams.map(c=>camTile(c.id)).join("")}</div>`:""}`;
+}
+function vCameras(){
+  const c=counts();
+  return `<div class="camgrid">${Object.keys(CAMS).map(id=>camTile(id)).join("")}</div>
+  <p class="note">${c.cams} of ${c.camAll} online. Tap a camera for full screen. All cameras here are simulated.</p>`;
+}
+
+/* data view */
+function seeded(n){ let s=n; return ()=>{ s=(s*16807)%2147483647; return (s-1)/2147483646; }; }
+function heatHTML(){
+  const rnd=seeded(42), days=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"], now=new Date(), dow=(now.getDay()+6)%7;
+  let h=`<div class="heat"><span></span><div class="hl"><span>00</span><span>06</span><span>12</span><span>18</span><span>23</span></div>`;
+  days.forEach((d,r)=>{ h+=`<span>${d}</span>`; for(let H=0;H<24;H++){
+    let v=.08+rnd()*.12; if(H>=6&&H<=8)v+=.35*rnd()+.2; if(H>=17&&H<=23)v+=.4*rnd()+.3; if(r>=5&&H>=9&&H<=16)v+=.3*rnd();
+    h+=`<i class="${r===dow&&H===now.getHours()?"now":""}" style="opacity:${Math.min(1,v).toFixed(2)}" title="${d} ${pad(H)}:00"></i>`; } });
+  return h+`</div><p class="note">Sample pattern — shows real data once your devices report history.</p>`;
+}
+function barsHTML(){
+  const top=[...devices].filter(d=>d.on).sort((a,b)=>b.watts-a.watts).slice(0,8), mx=Math.max(1,...top.map(d=>d.watts));
+  return `<div class="bars">`+(top.length?top.map(d=>`<div class="bar1"><b>${esc(d.name)}</b><div class="tr"><i style="width:${d.watts/mx*100}%"></i></div><span>${Math.round(d.watts)} W</span></div>`).join(""):`<div class="note">Nothing is drawing power.</div>`)+`</div>`;
+}
+function radarHTML(){
+  const pts=devices.map(d=>{ const r=seeded([...d.id].reduce((a,c)=>a*31+c.charCodeAt(0),7)%2147483646+1); const ang=r()*Math.PI*2, rad=40+r()*100; return {x:150+Math.cos(ang)*rad,y:150+Math.sin(ang)*rad,on:d.on,t:d.type,n:d.name}; });
+  return `<div class="radar"><svg viewBox="0 0 300 300" role="img" aria-label="Device radar">
+    <defs><radialGradient id="rg"><stop offset="0" stop-color="#4fd9b4" stop-opacity=".0"/><stop offset="1" stop-color="#4fd9b4" stop-opacity=".35"/></radialGradient></defs>
+    ${[145,105,65,28].map(r=>`<circle cx="150" cy="150" r="${r}" fill="none" stroke="rgba(255,255,255,.1)"/>`).join("")}
+    <path d="M150 5V295M5 150H295" stroke="rgba(255,255,255,.07)"/>
+    <g class="sweep"><path d="M150 150L150 5A145 145 0 0 1 252.5 47.5Z" fill="url(#rg)"/><line x1="150" y1="150" x2="150" y2="5" stroke="#4fd9b4" stroke-width="1.5"/></g>
+    ${pts.map(p=>`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${p.on?4:2.5}" fill="${p.on?(p.t==="plug"?"#f2c14e":"#4fd9b4"):"#51605c"}"><title>${esc(p.n)}</title></circle>`).join("")}
+    <circle cx="150" cy="150" r="4" fill="#fff"/></svg></div>
+    <p class="note" style="text-align:center"><span style="color:var(--acc)">●</span> light on &nbsp;<span style="color:var(--amber)">●</span> plug on &nbsp;<span style="color:#51605c">●</span> off</p>`;
+}
+function arc(r1,r2,a1,a2){ const p=(r,a)=>[(Math.cos(a)*r).toFixed(2),(Math.sin(a)*r).toFixed(2)]; const [x1,y1]=p(r2,a1),[x2,y2]=p(r2,a2),[x3,y3]=p(r1,a2),[x4,y4]=p(r1,a1); return `M${x1} ${y1}A${r2} ${r2} 0 0 1 ${x2} ${y2}L${x3} ${y3}A${r1} ${r1} 0 0 0 ${x4} ${y4}Z`; }
+function wheelHTML(){
+  const n=SCENES.length, gap=.04;
+  const segs=SCENES.map((s,i)=>{ const a1=-Math.PI/2+i*2*Math.PI/n+gap, a2=-Math.PI/2+(i+1)*2*Math.PI/n-gap, am=(a1+a2)/2;
+    return `<g data-act="scene" data-id="${s.id}" role="button" tabindex="0" aria-label="${s.name}"><path class="seg ${ui.scene===s.id?"on":""}" d="${arc(58,128,a1,a2)}"/><text x="${(Math.cos(am)*93).toFixed(1)}" y="${(Math.sin(am)*93+3).toFixed(1)}">${s.short}</text></g>`; }).join("");
+  const cur = SCENES.find(s=>s.id===ui.scene);
+  return `<svg class="wheel" viewBox="-140 -140 280 280">${segs}<circle class="cn" r="50"/><text y="-4" style="font-size:11px;font-weight:600">${cur?cur.name:"Scene"}</text><text class="ctr" y="11">${cur?"active":"tap a segment"}</text></svg>`;
+}
+function vData(){
+  return `${strip()}
+  <div class="grid g12">
+    <div class="card s6"><h3>Activity</h3>${ringHTML()}</div>
+    <div class="card s6"><h3>Usage by hour <em>7 days</em></h3>${heatHTML()}</div>
+    <div class="card s4"><h3>Device radar</h3>${radarHTML()}</div>
+    <div class="card s4"><h3>Scene wheel</h3>${wheelHTML()}</div>
+    <div class="card s4"><h3>Event log <em>live</em></h3><div class="term" data-log="12" style="--h:300px">${logHTML(12)}</div></div>
+  </div>`;
+}
+
+/* ---------- render ---------- */
+function render(animate){
+  const v=$("#view");
+  v.classList.toggle("still",!animate);
+  const isTW = !!VIEWS[current].tw;
+  $(".top").style.display = current==="overview" ? "none" : "";
+  $("#homebits").style.display = isTW ? "none" : "contents";
+  v.innerHTML = isTW ? TW.html(current) : ({overview:vOverview,rooms:vRooms,cameras:vCameras,data:vData})[current]();
+  if(isTW) TW.mount(current); else if(current==="overview") TW.glance(true); else TW.deactivate();
+  $("#sub").textContent = new Date().toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"})+" · "+hhmmss();
+  if($("#sub2")) $("#sub2").textContent = $("#sub").textContent;
+  drawSparks();
+}
+
+/* ---------- actions ---------- */
+async function setDev(d,p,note){ await driver.send(d,p); if(!p.watts) d.watts=wattsOf(d); save(); if(note) log("set",note); }
+$("#view").addEventListener("click",async e=>{
+  const t=e.target.closest("[data-act]"); if(!t) return; const a=t.dataset.act, id=t.dataset.id;
+  if(a==="tog"){ const d=dev(id); await setDev(d,{on:!d.on},`${d.type}.${d.room}.${d.name.toLowerCase().replace(/\W+/g,"_")}  ${d.on?"OFF":"ON"}`); ui.scene=null; render(false); }
+  else if(a==="temp"){ const d=dev(id); await setDev(d,{temp:t.dataset.t},`${d.name} → ${t.dataset.t}`); render(false); }
+  else if(a==="room"){ ui.room=id; save(); if(current!=="rooms"){ location.hash="rooms"; } else render(false); }
+  else if(a==="roomon"||a==="roomoff"){ const on=a==="roomon"; lights(d=>d.room===id,{on}); plugs(d=>d.room===id,{on}); devices.forEach(d=>d.watts=wattsOf(d)); log("room",`${roomOf(id).name} all ${on?"ON":"OFF"}`); ui.scene=null; save(); render(false); }
+  else if(a==="scene"){ runScene(id); }
+  else if(a==="cam"){ openCam(id); }
+});
+$("#view").addEventListener("keydown",e=>{ if((e.key==="Enter"||e.key===" ")&&e.target.matches("g[data-act=scene]")){ e.preventDefault(); runScene(e.target.dataset.id); } });
+$("#view").addEventListener("input",e=>{
+  const t=e.target; if(t.dataset.act!=="bri") return; const d=dev(t.dataset.id); d.bri=+t.value; d.watts=wattsOf(d);
+  t.style.setProperty("--v",t.value+"%"); const p=$(`[data-pct="${d.id}"]`); if(p) p.textContent=t.value+"%"; const l=$(`[data-lbl="${d.id}"]`); if(l) l.textContent=d.bri+"% · "+TEMPS[d.temp].n;
+});
+$("#view").addEventListener("change",e=>{ const t=e.target; if(t.dataset.act!=="bri") return; const d=dev(t.dataset.id); driver.send(d,{bri:d.bri}); save(); log("set",`${d.name} brightness ${d.bri}%`); });
+document.addEventListener("click",e=>{ if(e.target.closest('[data-act="alloff"]')){ lights(()=>true,{on:false}); devices.forEach(d=>d.watts=wattsOf(d)); ui.scene=null; log("room","all lights OFF"); save(); toast("All lights off"); render(false);} });
+
+function runScene(id){
+  const s=SCENES.find(x=>x.id===id); s.apply(); devices.forEach(d=>d.watts=wattsOf(d)); ui.scene=id; log("scene",`${s.name} applied`); save(); toast(s.name+" on"); render(false);
+}
+
+document.addEventListener("click",e=>{const b=e.target.closest("[data-camsave]");if(!b)return;try{localStorage.setItem(CAMKEY,JSON.stringify({mode:document.getElementById("camMode").value,url:document.getElementById("camUrl").value.trim()}));}catch(x){}location.reload();});
+/* camera modal */
+function openCam(id){
+  const c=CAMS[id], m=$("#modal");
+  m.innerHTML=`<div class="box"><div class="bar"><div><b style="font-size:17px">${c.name}</b><div class="note" style="margin:2px 0 0">${c.real?"LIVE · real camera":c.online?"LIVE · simulated feed":"No signal"}</div></div><button class="btn" data-close aria-label="Close">${ic("x")} Close</button></div>
+    <div class="camtile" style="cursor:default">${c.real?realImg():`<canvas class="cam" data-cam="${id}" width="800" height="450"></canvas>`}</div></div>`;
+  m.classList.add("open"); m.dataset.cam=id; m.querySelector("[data-close]").focus();
+}
+function closeCam(){ const m=$("#modal"); m.classList.remove("open"); m.innerHTML=""; }
+$("#modal").addEventListener("click",e=>{ if(e.target.id==="modal"||e.target.closest("[data-close]")) closeCam(); });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape") closeCam(); });
+
+/* ---------- camera renderer (simulated) ---------- */
+const rnd=Math.random;
+function drawCam(c,ts){
+  const x=c.getContext("2d"), w=c.width, h=c.height, cam=CAMS[c.dataset.cam], t=ts/1000, u=h/180;
+  if(!cam.online){
+    x.fillStyle="#0b0d0d"; x.fillRect(0,0,w,h);
+    for(let i=0;i<w*h/90;i++){ const g=(rnd()*90)|0; x.fillStyle=`rgb(${g},${g},${g})`; x.fillRect(rnd()*w,rnd()*h,2*u,1.5*u); }
+    x.fillStyle="#ff6b6b"; x.font=`${12*u}px ui-monospace,monospace`; x.textAlign="center"; x.fillText("NO SIGNAL",w/2,h/2); x.fillStyle="#889"; x.font=`${8*u}px ui-monospace,monospace`; x.fillText("check power / wifi",w/2,h/2+14*u); x.textAlign="left"; return;
+  }
+  const hz=h*.58, g=x.createLinearGradient(0,0,0,h);
+  g.addColorStop(0,cam.sky[0]); g.addColorStop(hz/h,cam.sky[1]); g.addColorStop(hz/h,cam.ground[0]); g.addColorStop(1,cam.ground[1]); x.fillStyle=g; x.fillRect(0,0,w,h);
+  // static scenery
+  x.fillStyle="rgba(0,0,0,.35)";
+  if(cam.kind==="door"){ x.fillRect(w*.58,hz-h*.42,w*.22,h*.42); x.fillStyle="rgba(255,226,168,.9)"; x.fillRect(w*.62,hz-h*.34,w*.14,h*.3); x.fillStyle="rgba(255,184,107,"+(.16+.04*Math.sin(t*3))+")"; x.beginPath(); x.arc(w*.69,hz-h*.45,h*.35,0,7); x.fill();
+    x.fillStyle="rgba(0,0,0,.4)"; x.fillRect(0,hz-h*.2,w*.3,h*.2); }
+  if(cam.kind==="drive"){ x.fillRect(w*.08,hz-h*.18,w*.34,h*.18); x.fillRect(w*.14,hz-h*.28,w*.2,h*.12); x.fillStyle="rgba(255,255,255,.09)"; x.fillRect(0,hz+h*.1,w,h*.012); x.fillRect(0,hz+h*.22,w,h*.012); x.fillStyle="rgba(255,60,60,.8)"; x.fillRect(w*.09,hz-h*.1,w*.015,h*.025); }
+  if(cam.kind==="yard"){ for(let i=0;i<9;i++){ x.fillStyle="rgba(0,0,0,.4)"; x.fillRect(w*(i/9)+2,hz-h*.2,w*.05,h*.2); } x.fillStyle="rgba(0,0,0,.45)"; x.beginPath(); x.arc(w*.78,hz-h*.28,h*.22,0,7); x.fill(); x.fillRect(w*.77,hz-h*.2,w*.02,h*.2);
+    for(let i=0;i<8;i++){ x.fillStyle=`rgba(255,226,168,${.5+.4*Math.sin(t*2+i)})`; x.fillRect(w*(.1+i*.1),hz-h*.24+Math.sin(i)*3*u,2*u,2*u); } }
+  // walking figure
+  const cyc=((t+cam.off)%16)/16;
+  if(cyc<.45){ const p=cyc/.45, fx=-w*.08+p*(w*1.16), fy=hz+h*.16, s=h/180;
+    x.fillStyle="rgba(10,14,14,.92)"; x.fillRect(fx-4*s,fy-26*s,8*s,18*s); x.beginPath(); x.arc(fx,fy-31*s,4.5*s,0,7); x.fill();
+    const l=Math.sin(t*9)*3*s; x.fillRect(fx-3.5*s,fy-9*s,3*s,9*s+l*.2); x.fillRect(fx+.5*s,fy-9*s,3*s,9*s-l*.2);
+    x.strokeStyle="#4fd9b4"; x.lineWidth=1.2*s; x.strokeRect(fx-9*s,fy-40*s,18*s,42*s); x.fillStyle="#4fd9b4"; x.font=`${7*s}px ui-monospace,monospace`; x.fillText("PERSON "+(91+((t*3|0)%6))+"%",fx-9*s,fy-43*s); }
+  // grain + scanlines + vignette
+  for(let i=0;i<w*h/260;i++){ x.fillStyle=`rgba(255,255,255,${rnd()*.12})`; x.fillRect(rnd()*w,rnd()*h,1.5*u,1.5*u); }
+  x.fillStyle="rgba(0,0,0,.14)"; for(let y=0;y<h;y+=3*u) x.fillRect(0,y,w,1*u);
+  const v=x.createRadialGradient(w/2,h/2,h*.3,w/2,h/2,h*.95); v.addColorStop(0,"rgba(0,0,0,0)"); v.addColorStop(1,"rgba(0,0,0,.55)"); x.fillStyle=v; x.fillRect(0,0,w,h);
+  // HUD text
+  x.font=`${8*u}px ui-monospace,monospace`; x.fillStyle="rgba(232,241,238,.85)"; x.textAlign="left";
+  x.fillText(cam.name.toUpperCase(),8*u,13*u); const d=new Date(); x.textAlign="right"; x.fillText(`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${hhmmss(d)}`,w-8*u,13*u); x.textAlign="left";
+  if(((t*1.2)|0)%2===0){ x.fillStyle="#ff4d4d"; x.beginPath(); x.arc(w-10*u,h-12*u,3*u,0,7); x.fill(); x.fillStyle="rgba(232,241,238,.85)"; x.textAlign="right"; x.fillText("REC",w-17*u,h-9.5*u); x.textAlign="left"; }
+}
+const reduce = matchMedia("(prefers-reduced-motion:reduce)").matches;
+let lastF=0;
+function frame(ts){ requestAnimationFrame(frame); if(document.hidden||ts-lastF<(reduce?600:66)) return; lastF=ts; $$("canvas.cam").forEach(c=>drawCam(c,ts)); }
+
+/* ---------- sparklines ---------- */
+function spark(c,data,color){
+  const dpr=Math.min(devicePixelRatio||1,2), w=c.clientWidth, h=c.clientHeight; if(!w||!h) return;
+  if(c.width!==Math.round(w*dpr)){ c.width=Math.round(w*dpr); c.height=Math.round(h*dpr); }
+  const x=c.getContext("2d"); x.setTransform(dpr,0,0,dpr,0,0); x.clearRect(0,0,w,h);
+  const m=Math.max(...data,10)*1.16, n=data.length, py=v=>h-3-(v/m)*(h-8);
+  x.strokeStyle="rgba(255,255,255,.06)"; x.lineWidth=1; for(let i=1;i<4;i++){ const y=h*i/4; x.beginPath(); x.moveTo(0,y); x.lineTo(w,y); x.stroke(); }
+  x.beginPath(); data.forEach((v,i)=>{ const X=i/(n-1)*w; i?x.lineTo(X,py(v)):x.moveTo(X,py(v)); });
+  x.strokeStyle=color; x.lineWidth=1.8; x.lineJoin="round"; x.stroke();
+  x.lineTo(w,h); x.lineTo(0,h); x.closePath(); const g=x.createLinearGradient(0,0,0,h); g.addColorStop(0,color+"55"); g.addColorStop(1,color+"00"); x.fillStyle=g; x.fill();
+}
+function drawSparks(){ $$("canvas[data-spark]").forEach(c=>spark(c,HIST,"#4fd9b4")); }
+
+/* ---------- live tick ---------- */
+const AMBIENT = [
+  ()=>["motion","front door · person detected"],
+  ()=>["motion","driveway · vehicle passed","w"],
+  ()=>["net","wifi rssi "+(-48-((rnd()*14)|0))+" dBm · bridge ok"],
+  ()=>["net","heartbeat ok"],
+  ()=>["sys","heartbeat · latency "+(8+((rnd()*10)|0))+" ms"],
+  ()=>["temp","outside "+(3+((rnd()*2)|0))+"°C · clear"]
+];
+function setK(k,v,html){ $$(`[data-k="${k}"]`).forEach(e=>{ if(html) e.innerHTML=v; else e.textContent=v; }); }
+function tick(){
+  stepPower();
+  const c=counts(), tot=Math.round(totalW());
+  setK("w",tot+"<span>W</span>",1); setK("w2",tot); setK("wtxt",tot+" W"); setK("on",c.on+"<span>/"+c.all+"</span>",1); setK("kwh",kwh.toFixed(2)+"<span>kWh</span>",1); setK("up",uptime());
+  const R=2*Math.PI*52; $$('[data-k="ring"]').forEach(e=>e.setAttribute("stroke-dashoffset",R*(1-c.on/c.all))); setK("ringpct",Math.round(c.on/c.all*100)+"%");
+  setK("lg1",`${c.lon} of ${c.L} lights on`); setK("lg2",`${c.pon} of ${c.P} plugs on`);
+  devices.filter(d=>d.type==="plug").forEach(d=>{ const w=$(`[data-w="${d.id}"]`); if(w) w.textContent=Math.round(d.watts); const m=$(`[data-m="${d.id}"]`); if(m) m.style.width=Math.min(100,d.watts/(d.base*1.1)*100)+"%"; });
+  if(current==="rooms"){ const r=ui.room; setK("rw",Math.round(devices.filter(d=>d.room===r).reduce((a,d)=>a+d.watts,0))); }
+  if(current==="data"){  }
+  if(tickN%3===0 && rnd()<.6){ const [k,m,cl]=AMBIENT[(rnd()*AMBIENT.length)|0](); log(k,m,cl||""); }
+  if(ui.logDirty){ $$("[data-log]").forEach(e=>e.innerHTML=logHTML(+e.dataset.log)); ui.logDirty=false; }
+  drawSparks();
+}
+setInterval(tick,1500);
+setInterval(()=>{ const s=$("#sub"); if(s) s.textContent=new Date().toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"})+" · "+hhmmss(); const s2=$("#sub2"); if(s2&&s) s2.textContent=s.textContent; },1000);
+
+/* ---------- boot ---------- */
+buildNav();
+window.addEventListener("hashchange",route);
+window.addEventListener("resize",drawSparks);
+route();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
