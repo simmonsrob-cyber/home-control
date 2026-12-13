@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#090d0c">
-<title>Home Control Demo 1.20</title>
+<title>Home Control Demo 1.21</title>
 <style>
 :root{
   --bg:#090d0c; --card:rgba(255,255,255,.045); --card2:rgba(255,255,255,.075); --line:rgba(255,255,255,.09);
@@ -415,7 +415,7 @@ canvas.cam{width:100%;height:100%;display:block;image-rendering:auto}
    If a service can't be reached the page falls back to clearly-labelled
    demo data instead of breaking.
    ===================================================================== */
-const VERSION="1.20";
+const VERSION="1.21";
 const DEFAULT_STATION={id:"8665530",name:"Charleston, Cooper River Entrance",state:"SC",lat:32.7817,lng:-79.9250};
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const MIN=60000,HR=3600000,DAY=86400000;
@@ -748,7 +748,8 @@ async function kiteLoad(){
   KITE.busy=false; kitePaint();
 }
 window.__kiteCard=kiteCardHTML; window.__kiteLoad=kiteLoad;
-function vKite(){return '<div class="card s12"><h3>Kiteboarding Wind Watch <em><a href="'+KITE_URL+'" target="_blank" rel="noopener" style="color:var(--acc);text-decoration:none">open full page ↗</a></em></h3><iframe src="'+KITE_URL+'" title="Kiteboarding Wind Watch" loading="lazy" style="width:100%;height:calc(100vh - 230px);min-height:620px;border:0;border-radius:12px;background:#050b14"></iframe></div>';}
+window.__kiteTrim=function(f){try{const d=f.contentDocument;if(!d||!d.head)return;const st=d.createElement("style");st.textContent=".container>:not(.forecast-wrap):not(#tide-card){display:none!important}#fullscreen-canvas,#particle-toggle{display:none!important}body{background:#050b14!important;margin:0!important}.container{padding-top:6px!important}";d.head.appendChild(st);const fit=()=>{if(!f.isConnected){clearInterval(t);return}try{f.style.height=(d.documentElement.scrollHeight+6)+"px"}catch(e){}};const t=setInterval(fit,1200);fit();}catch(e){}};
+function vKite(){return '<div class="card s12"><h3>Hourly wind &amp; tides <em><a href="'+KITE_URL+'" target="_blank" rel="noopener" style="color:var(--acc);text-decoration:none">open full Wind Watch ↗</a></em></h3><iframe src="'+KITE_URL+'" title="Hourly wind forecast and tides" onload="window.__kiteTrim&&window.__kiteTrim(this)" style="width:100%;height:900px;border:0;border-radius:12px;background:#050b14"></iframe></div>';}
 function vWeather(){
   const c=W.current,h=W.hourly,d=W.daily,wm=windNow();
   const i0=Math.max(0,h.time.findIndex(t=>parseT(t)>=Math.floor(parseT(c.time)/HR)*HR));
@@ -1262,7 +1263,7 @@ window.TW={html,mount,deactivate,glance};
    with calls to your bridge (Home Assistant, Hue, Kasa, Wyze Bridge…).
    The rest of the UI doesn't need to change.
    ===================================================================== */
-const VERSION = "1.20";
+const VERSION = "1.21";
 const OWNER = "Guest";            // greeting name — change freely
 
 /* ---------- devices ---------- */
